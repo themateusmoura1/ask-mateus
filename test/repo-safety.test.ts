@@ -85,11 +85,12 @@ describe("names that must stay private", () => {
     expect(countBanned("nothing to see here", hashes)).toBe(0);
   });
 
-  it("the list in the repo holds hashes only", () => {
-    const source = readFileSync(join(root, "scripts", "banned.mjs"), "utf8");
-    expect(BANNED_HASHES.size + REPO_ONLY_HASHES.size).toBeGreaterThanOrEqual(3);
+  it("the list is not in the repo, not even as hashes", () => {
+    const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+    expect(tracked).not.toContain(".banned.local.json");
+    expect(readFileSync(join(root, "scripts", "banned.mjs"), "utf8")).not.toMatch(/[0-9a-f]{64}/);
     for (const hash of [...BANNED_HASHES, ...REPO_ONLY_HASHES]) expect(hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(countBanned(source)).toBe(0);
+    expect(findProblems([file(".banned.local.json")])).toHaveLength(1);
   });
 
   it("blocks a commit and a knowledge upload that contain one", () => {

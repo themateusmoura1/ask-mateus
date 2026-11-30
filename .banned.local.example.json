@@ -1,0 +1,4 @@
+{
+  "banned": ["output of: node scripts/banned.mjs hash <word>. Never allowed, in the repo or in the notes"],
+  "repoOnly": ["same, for names allowed in the private notes but not in the repo"]
+}

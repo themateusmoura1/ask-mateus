@@ -13,5 +13,8 @@ dist/
 # Which Cloudflare account this project may use. Local only.
 .deploy.local.json
 
+# Hashes of the names that must stay private. Local only.
+.banned.local.json
+
 # The real notes are private. Only knowledge.example/ is tracked.
 /knowledge/

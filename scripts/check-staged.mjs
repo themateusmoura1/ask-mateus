@@ -11,6 +11,7 @@ const FORBIDDEN_PATHS = [
   [/(^|\/)\.dev\.vars(\.(?!example$).*)?$/, "local secrets file"],
   [/(^|\/)\.env(\..*)?$/, "environment file"],
   [/(^|\/)\.deploy\.local\.json$/, "local Cloudflare account pin"],
+  [/(^|\/)\.banned\.local\.json$/, "local list of private names"],
   [/(^|\/)\.wrangler\//, "local Worker state, which holds the uploaded notes, codes and logs"],
   [/\.(pem|key|p12)$/, "key file"],
 ];
@@ -63,6 +64,7 @@ function staged() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!BANNED_HASHES.size && !REPO_ONLY_HASHES.size) console.error("Note: no .banned.local.json, so private names are not checked.");
   const pin = loadPin();
   const problems = findProblems(staged(), [pin.allowed, ...pin.blocked]);
   if (problems.length) {

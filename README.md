@@ -221,7 +221,7 @@ The real notes live in `knowledge/`, which is git-ignored. They are uploaded to 
 4. Optional: add demos in `knowledge/demos/`, copying the shapes in `knowledge.example/demos/`.
 5. Run `npm run knowledge:push`, or `npm run knowledge:push -- --remote` for the deployed Worker.
 
-Treat every note as public: a visitor with a code can get the assistant to repeat anything in there, one answer at a time. The upload refuses notes containing something shaped like a phone number, a salary or a credential. The pre-commit hook (`scripts/check-staged.mjs`) blocks commits that include `knowledge/`, secret or env files, `.deploy.local.json`, local Worker state or key files. It also blocks content shaped like an API key, a filled-in secret, an AI Gateway address with an account id, one of your pinned account ids, or a word on the hashed private list in `scripts/banned.mjs`.
+Treat every note as public: a visitor with a code can get the assistant to repeat anything in there, one answer at a time. The upload refuses notes containing something shaped like a phone number, a salary or a credential. The pre-commit hook (`scripts/check-staged.mjs`) blocks commits that include `knowledge/`, secret or env files, `.deploy.local.json`, `.banned.local.json`, local Worker state or key files. It also blocks content shaped like an API key, a filled-in secret, an AI Gateway address with an account id, one of your pinned account ids, or a word on your private list. That list is hashes in `.banned.local.json` (git-ignored, start from `.banned.local.example.json`); it stays out of the repo because a hash of a short name can be confirmed by guessing.
 
 ## Tests
 

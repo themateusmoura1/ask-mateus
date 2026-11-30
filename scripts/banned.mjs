@@ -1,22 +1,28 @@
 // Words that must never appear in a commit or in uploaded knowledge, for
-// example internal project names. The words themselves are not written here.
-// Only a hash of each one is, so this file gives nothing away.
+// example internal project names. Neither the words nor their hashes are in
+// the repo: a hash of a short name can be confirmed by anyone who guesses it.
+// The hashes are read from .banned.local.json (git-ignored). Copy
+// .banned.local.example.json to start one. Without it nothing is checked.
 //
-// To add one, run:
+// To add a word, run:
 //   node scripts/banned.mjs hash <word>
-// and paste the result into the list below.
+// and paste the result into that file.
 import { createHash } from "node:crypto";
-import { pathToFileURL } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const BANNED_HASHES = new Set([
-  "a0109aec66f8ad23b567ded2dfcfba794088ab55674db5a7436a955504432ded",
-]);
+const file = join(dirname(fileURLToPath(import.meta.url)), "..", ".banned.local.json");
+const local = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+
+/** Never allowed, in the repo or in the notes. */
+export const BANNED_HASHES = new Set(local.banned ?? []);
 
 /**
  * Names that are fine in the private notes but must not appear in the repo,
  * for example a company a private demo variant was written for.
  */
-export const REPO_ONLY_HASHES = new Set(["c043da3d7ebc59f7a015bbf0c7178c8bf917892eff31c4b7a9ec1beb41ea2c12", "3e834ed051928c430d4e70e89413bc6052323e9b8b187990fe5dd3653a98dcac"]);
+export const REPO_ONLY_HASHES = new Set(local.repoOnly ?? []);
 
 export function hashWord(word) {
   return createHash("sha256").update(`banned|${word.trim().toLowerCase()}`).digest("hex");
