@@ -143,22 +143,36 @@ export async function notify(env: Env, deps: Deps, site: Site, request: ContactR
       /* stored anyway */
     }
   }
-  if (env.RESEND_API_KEY && env.NOTIFY_EMAIL_TO && env.NOTIFY_EMAIL_FROM) {
+  if (await emailOwner(env, deps, `${site.title}: request from ${request.name}`, body)) sent.push("email");
+  return sent;
+}
+
+/**
+ * Emails the owner, and only the owner. Cloudflare's binding when it is set
+ * up, Resend otherwise. Returns false, never throws: a failed notice never
+ * fails the request, which is already stored and shows on the admin page.
+ */
+export async function emailOwner(env: Env, deps: Deps, subject: string, text: string): Promise<boolean> {
+  if (!env.NOTIFY_EMAIL_TO || !env.NOTIFY_EMAIL_FROM) return false;
+  if (env.MAILER) {
+    try {
+      await env.MAILER.send({ from: env.NOTIFY_EMAIL_FROM, to: env.NOTIFY_EMAIL_TO, subject, text });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (env.RESEND_API_KEY) {
     try {
       const res = await deps.fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${env.RESEND_API_KEY}` },
-        body: JSON.stringify({
-          from: env.NOTIFY_EMAIL_FROM,
-          to: [env.NOTIFY_EMAIL_TO],
-          subject: `${site.title}: request from ${request.name}`,
-          text: body,
-        }),
+        body: JSON.stringify({ from: env.NOTIFY_EMAIL_FROM, to: [env.NOTIFY_EMAIL_TO], subject, text }),
       });
-      if (res.ok) sent.push("email");
+      return res.ok;
     } catch {
-      /* stored anyway */
+      return false;
     }
   }
-  return sent;
+  return false;
 }

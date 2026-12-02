@@ -25,13 +25,14 @@ export type LogEvent =
     }
   | {
       type: "safety";
-      what: "injection" | "dump" | "private" | "gateway_guardrail" | "leak_blocked" | "visitor_limit" | "spend_cap" | "wrong_code_limit" | "voice_cap";
+      what: "injection" | "dump" | "private" | "gateway_guardrail" | "leak_blocked" | "visitor_limit" | "spend_cap" | "wrong_code_limit" | "voice_cap" | "access_request_bot" | "access_request_queue_full";
       sid?: string;
       label?: string;
       question?: string;
     }
   | { type: "voice"; sid: string; codeId: string; label: string; chars: number }
   | { type: "contact"; id: string; state: string; label: string }
+  | { type: "access_request"; id: string; state?: string; label?: string }
   | { type: "demo"; sid: string; label: string; demo: string; case: string; action: "run" | "approve" | "send" | "list" | "research" | "ask" | "decide"; result: string }
   | { type: "error"; where: string; message: string };
 

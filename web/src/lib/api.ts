@@ -64,6 +64,29 @@ export async function enterCode(code: string): Promise<{ ok: true } | { ok: fals
   }
 }
 
+export interface AccessForm {
+  name: string;
+  company: string;
+  email: string;
+  note: string;
+  /** The hidden field bots fill in. */
+  website: string;
+  /** How long the form was open, in milliseconds. */
+  elapsed: number;
+}
+
+/** Asks the owner for access. Nothing is granted until they approve it. */
+export async function requestAccess(form: AccessForm): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+  try {
+    const res = await fetch("/api/access-request", { method: "POST", headers: json, body: JSON.stringify(form) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return { ok: true, email: data.email ?? form.email };
+    return { ok: false, error: data.error || "That didn't go through. Try again." };
+  } catch {
+    return { ok: false, error: "I couldn't reach the server. Try again." };
+  }
+}
+
 /**
  * A personal link looks like /acme-k7x2q9wd3f: a name, then ten random characters.
  * Returns the part after the slash when the address has that shape.

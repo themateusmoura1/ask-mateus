@@ -23,6 +23,8 @@ TELEGRAM_CHAT_ID=
 # Optional. Any long random string. Turns on the Approve and Decline buttons
 # under each Telegram notification (deployed site only, see the README).
 TELEGRAM_WEBHOOK_SECRET=
+# Email: your inbox in NOTIFY_EMAIL_TO. On Cloudflare the MAILER binding sends it
+# (verify the address in Email Routing). Elsewhere, a Resend key does.
 RESEND_API_KEY=
 NOTIFY_EMAIL_TO=
 NOTIFY_EMAIL_FROM=

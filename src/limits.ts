@@ -39,6 +39,7 @@ export async function takeOne(store: Store, key: string, cap: number): Promise<b
 export const keys = {
   messages: (day: string, visitor: string) => `msg:${day}:${visitor}`,
   contacts: (day: string, visitor: string) => `ctc:${day}:${visitor}`,
+  accessRequests: (day: string, visitor: string) => `acc:${day}:${visitor}`,
   wrongCodes: (day: string, visitor: string) => `bad:${day}:${visitor}`,
   spend: (day: string) => `spend:${day}`,
   voiceChars: (day: string) => `voice:${day}`,

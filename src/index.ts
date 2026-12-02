@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { accessIdentity, accessOn } from "./access";
+import { accessNotice, approvalEmail, createAccessRequest, decideAccess, listAccessRequests, looksAutomated, validateAccess, type AccessInput } from "./access-request";
 import { fixed, settings } from "./config";
-import { createRequest, decide, listRequests, notify, validate, type ContactInput, type RequestState } from "./contact";
+import { createRequest, decide, emailOwner, listRequests, notify, validate, type ContactInput, type RequestState } from "./contact";
 import { askData, describeData } from "./data-demo";
 import { approveDraft, describeDemo, detectDemo, isPipeline, orderOf, resolveDemo, runCase, runList, runResearch, sendDraft, type DemoDraft, type DemoRun } from "./demo";
 import { tierFor, tiers, writeDraft, type Route } from "./demo-model";
@@ -91,6 +92,40 @@ async function enter(request: Request, env: Env, deps: Deps): Promise<Response> 
   }
   await logEvent(env, deps, { type: "access", ok: true, label: found.record.label, codeId: found.record.id });
   return json({ ok: true }, 200, { "set-cookie": cookie });
+}
+
+// ------------------------------------------------------------------ access requests
+
+/**
+ * Someone without a code asks for one. Nothing is granted: the request waits
+ * for the owner on the admin page. Spam is dropped quietly and gets the same
+ * answer as a real request, so a bot learns nothing from the reply.
+ */
+async function requestAccess(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const body = (await readJson(request)) as AccessInput | null;
+  if (!body) return json({ error: "That didn't come through. Send the form again." }, 400);
+  const checked = validateAccess(body);
+  if (!checked.ok) return json({ error: checked.error }, 400);
+  const done = { ok: true, email: checked.email };
+  if (looksAutomated(body)) {
+    await logEvent(env, deps, { type: "safety", what: "access_request_bot" });
+    return json(done);
+  }
+
+  const visitor = await visitorId(request, env, deps);
+  if (!(await takeOne(env.STORE, keys.accessRequests(today(deps), visitor), settings(env).visitorDailyContactRequests))) {
+    return json({ error: "Your requests arrived. There's no need to send more." }, 429);
+  }
+  const saved = await createAccessRequest(env, deps, checked);
+  if (!saved) {
+    await logEvent(env, deps, { type: "safety", what: "access_request_queue_full" });
+    return json(done);
+  }
+  await logEvent(env, deps, { type: "access_request", id: saved.id });
+  const bundle = await loadBundle(env);
+  const notice = accessNotice(saved, { title: bundle?.site.title ?? "Ask" }, `${(env.SITE_URL || new URL(request.url).origin).replace(/\/+$/, "")}/admin.html`);
+  await emailOwner(env, deps, notice.subject, notice.text);
+  return json(done);
 }
 
 // ------------------------------------------------------------------ chat
@@ -583,6 +618,22 @@ async function admin(request: Request, env: Env, deps: Deps, url: URL): Promise<
     return updated ? json({ request: updated }) : json({ error: "Not found" }, 404);
   }
 
+  if (path === "/api/admin/access-requests" && get) return json({ requests: await listAccessRequests(env) });
+  const accessMatch = path.match(/^\/api\/admin\/access-requests\/([0-9a-f-]{36})$/);
+  if (accessMatch && post) {
+    const body = await readJson(request);
+    const decision = body?.decision;
+    if (decision !== "approved" && decision !== "declined") return json({ error: "decision must be approved or declined" }, 400);
+    const site = env.SITE_URL || url.origin;
+    const result = await decideAccess(env, deps, accessMatch[1], decision, site);
+    if ("error" in result) return json({ error: result.error }, result.status);
+    await logEvent(env, deps, { type: "access_request", id: result.request.id, state: decision, label: result.request.company });
+    if (!result.link) return json({ request: result.request });
+    const bundle = await loadBundle(env);
+    // The link is returned once, here, inside the email the owner sends. It is stored nowhere.
+    return json({ request: result.request, link: result.link, email: approvalEmail(result.request, result.link, { firstName: bundle?.site.firstName ?? "" }) });
+  }
+
   if (path === "/api/admin/codes" && get) {
     const variants = [...new Set(((await loadBundle(env))?.demos ?? []).flatMap((d) => (isPipeline(d) ? Object.keys(d.variants ?? {}) : [])))];
     return json({ codes: (await listCodes(env)).map((c) => c.record), variants });
@@ -637,6 +688,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   if (path.startsWith("/api/admin/")) return admin(request, env, deps, url);
 
   if (path === "/api/gate" && request.method === "POST") return enter(request, env, deps);
+  if (path === "/api/access-request" && request.method === "POST") return requestAccess(request, env, deps);
   if (path === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": clearCookie });
   if (path === "/api/telegram/webhook" && request.method === "POST") return telegramWebhook(request, env, deps);
 

@@ -14,6 +14,8 @@ import "./index.css";
 // The token stays in this tab's memory and is sent as a header.
 
 interface ContactRequest { id: string; createdAt: string; status: string; label: string; name: string; email: string; reason: string; questions: string[]; draftReply: string }
+interface AccessRequest { id: string; createdAt: string; status: string; decidedAt?: string; name: string; company: string; email: string; note: string; codeId?: string }
+interface Approved { id: string; link: string; email: { subject: string; body: string } }
 interface Code { id: string; label: string; note: string; variant?: string; createdAt: string; expiresAt?: string; revoked: boolean; uses: number; lastUsedAt?: string; linkName?: string }
 interface Activity {
   days: number;
@@ -114,6 +116,65 @@ function Requests({ api }: { api: ReturnType<typeof useApi> }) {
               </>
             )}
           </div>
+        </Panel>
+      ))}
+    </div>
+  );
+}
+
+function AccessRequests({ api }: { api: ReturnType<typeof useApi> }) {
+  const [requests, setRequests] = useState<AccessRequest[]>([]);
+  const [approved, setApproved] = useState<Approved | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => api<{ requests: AccessRequest[] }>("/api/admin/access-requests").then((d) => setRequests(d.requests)), [api]);
+  useEffect(() => void load(), [load]);
+
+  async function decide(r: AccessRequest, decision: "approved" | "declined") {
+    setError("");
+    try {
+      const made = await api<{ link?: string; email?: Approved["email"] }>(`/api/admin/access-requests/${r.id}`, { decision });
+      if (made.link && made.email) {
+        setApproved({ id: r.id, link: made.link, email: made.email });
+        window.scrollTo({ top: 0 });
+      }
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const person = (id: string) => requests.find((r) => r.id === id);
+  return (
+    <div className="grid gap-4">
+      <Note>People without a code who asked for one. Nothing is granted until you approve. Approving makes a code labelled with the company, valid for 90 days, and a personal link. Then send the link from your own email. Requests are deleted after 30 days.</Note>
+      <p role="alert" className="text-sm text-destructive">{error}</p>
+      {approved && (
+        <Panel>
+          <Heading>Link for {person(approved.id)?.company ?? "this request"}. Send it now: it is not stored and won't be shown again.</Heading>
+          <p className="rounded-lg bg-secondary p-3.5 font-heading text-[17px] font-semibold break-all select-all">{approved.link}</p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Button asChild className="h-10 px-4">
+              <a href={`mailto:${encodeURIComponent(person(approved.id)?.email ?? "")}?subject=${encodeURIComponent(approved.email.subject)}&body=${encodeURIComponent(approved.email.body)}`}>Open email with the link</a>
+            </Button>
+            <Button variant="outline" className="h-10 px-4" onClick={() => void navigator.clipboard?.writeText(approved.link)}>Copy link</Button>
+          </div>
+          <Heading>The email</Heading>
+          <p className="break-words whitespace-pre-wrap text-muted-foreground">{approved.email.body}</p>
+        </Panel>
+      )}
+      {!requests.length && <Note>No requests yet.</Note>}
+      {requests.map((r) => (
+        <Panel key={r.id}>
+          <Badge variant={r.status === "pending" ? "default" : "secondary"} className="mb-3">{r.status}</Badge>
+          <h2 className="text-[22px] leading-tight tracking-[-0.03em] break-words">{r.name}, {r.company}</h2>
+          <p className="mt-1 mb-3 text-[13.5px] break-words text-dim">{r.email} · {when(r.createdAt)}{r.decidedAt ? ` · ${r.status} ${when(r.decidedAt)}` : ""}{r.codeId ? ` · code ${r.codeId}` : ""}</p>
+          {r.note && <p className="break-words whitespace-pre-wrap">{r.note}</p>}
+          {r.status === "pending" && (
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Button className="h-10 px-4" onClick={() => decide(r, "approved")}>Approve and make a link</Button>
+              <Button variant="outline" className="h-10 px-4" onClick={() => decide(r, "declined")}>Decline</Button>
+            </div>
+          )}
         </Panel>
       ))}
     </div>
@@ -310,15 +371,17 @@ function Admin() {
           <p role="alert" className="min-h-[1.25em] text-sm text-destructive">{error}</p>
         </form>
       ) : (
-        <Tabs defaultValue="requests">
+        <Tabs defaultValue="access">
           <TabsList className="mb-5 h-auto flex-wrap justify-start gap-1">
-            <TabsTrigger value="requests" className="h-9 px-3">Requests</TabsTrigger>
+            <TabsTrigger value="access" className="h-9 px-3">Access requests</TabsTrigger>
+            <TabsTrigger value="requests" className="h-9 px-3">Contact requests</TabsTrigger>
             <TabsTrigger value="codes" className="h-9 px-3">Access codes</TabsTrigger>
             <TabsTrigger value="activity" className="h-9 px-3">Activity</TabsTrigger>
             <TabsTrigger value="conversations" className="h-9 px-3">Conversations</TabsTrigger>
             <TabsTrigger value="unanswered" className="h-9 px-3">Unanswered</TabsTrigger>
             <TabsTrigger value="safety" className="h-9 px-3">Safety and errors</TabsTrigger>
           </TabsList>
+          <TabsContent value="access"><AccessRequests api={api} /></TabsContent>
           <TabsContent value="requests"><Requests api={api} /></TabsContent>
           <TabsContent value="codes"><Codes api={api} /></TabsContent>
           {(["activity", "conversations", "unanswered", "safety"] as const).map((view) => (

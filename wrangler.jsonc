@@ -28,6 +28,11 @@
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "SessionRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SessionRoom"] }],
 
+  // Emails the owner about new requests through Cloudflare. With no sending
+  // domain set up it can only reach addresses verified in Email Routing, so it
+  // can't mail anyone else. The owner's address is the secret NOTIFY_EMAIL_TO.
+  "send_email": [{ "name": "MAILER" }],
+
   // Where the site lives. Leave both lines out to use the free
   // <name>.<account>.workers.dev address. To use your own domain, set SITE_URL
   // below and uncomment the route.
@@ -39,6 +44,9 @@
     // The public address, used in the link inside request notifications.
     // Empty means "whatever address the request came in on".
     "SITE_URL": "https://ask.mateusmoura.dev",
+    // The sender on owner notifications. Must be an address on a domain with
+    // Cloudflare Email Routing turned on.
+    "NOTIFY_EMAIL_FROM": "ask@mateusmoura.dev",
     // Which providers the AI Gateway holds a key for. The gateway address itself
     // is the Worker secret AI_GATEWAY_URL, because it contains the account id.
     "GATEWAY_PROVIDERS": "anthropic,openai",

@@ -64,6 +64,8 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   RESEND_API_KEY?: string;
+  /** Cloudflare's send_email binding. Before a sending domain is set up it can only reach verified addresses, which is all it is used for: the owner's own inbox. */
+  MAILER?: { send(message: { from: string; to: string; subject: string; text: string }): Promise<unknown> };
   NOTIFY_EMAIL_TO?: string;
   NOTIFY_EMAIL_FROM?: string;
   ADMIN_TOKEN?: string;

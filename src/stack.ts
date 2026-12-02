@@ -79,6 +79,16 @@ export const STACK: StackItem[] = [
     active: (env) => typeof env.AI_GATEWAY_TOKEN === "object",
   },
   {
+    id: "email",
+    name: "Cloudflare Email Routing",
+    where: "cloudflare",
+    what: "Emails the owner when someone asks for access. It can only reach the owner's own verified inbox.",
+    why: "No mail provider or extra account, and no way for the site to email anyone else.",
+    proof: { file: "wrangler.jsonc", pattern: '"send_email"' },
+    binding: "send_email",
+    active: (env) => Boolean(env.MAILER && env.NOTIFY_EMAIL_TO),
+  },
+  {
     id: "ai-gateway",
     name: "Cloudflare AI Gateway",
     where: "cloudflare",
