@@ -60,6 +60,11 @@ function sameSecret(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Only a plain GitHub repository address is passed to the page. */
+function publicRepo(url: unknown): string | undefined {
+  return typeof url === "string" && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url) ? url.replace(/\/$/, "") : undefined;
+}
+
 // ------------------------------------------------------------------ the gate
 
 async function enter(request: Request, env: Env, deps: Deps): Promise<Response> {
@@ -701,6 +706,8 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
       title: bundle?.site.title ?? "Ask",
       owner: bundle?.site.firstName ?? "the owner",
       retentionDays: settings(env).retentionDays,
+      // Public anyway, and it lets a visitor without a code see how the site is built.
+      repo: publicRepo(bundle?.site.repo),
     });
   }
   if (!session) return json({ error: "You need an access code to use this." }, 401);
@@ -724,6 +731,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
       // In the order the files ask for. Without one, the scored pipeline is first.
       demos: [...(bundle.demos ?? [])].sort((a, b) => orderOf(a) - orderOf(b)).map((d) => ({ id: d.id, title: d.title, type: d.type ?? "pipeline", starter: d.starter })),
       links: site.links,
+      repo: publicRepo(site.repo),
       maxMessageChars: cfg.maxMessageChars,
       retentionDays: cfg.retentionDays,
       stack: activeStack(env),

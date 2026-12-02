@@ -1,7 +1,7 @@
 import { ArrowRight, Captions, CaptionsOff, Mic, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ThemeToggle, Title } from "@/components/common";
+import { RepoLink, ThemeToggle, Title } from "@/components/common";
 import { ContactDialog } from "@/components/ContactDialog";
 import { Orb } from "@/components/Orb";
 import { Button } from "@/components/ui/button";
@@ -414,6 +414,8 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
             ))}
           </div>
         )}
+
+        {showStarters && <RepoLink url={config.repo} className={cn("mt-5 max-w-[640px] px-2 text-center text-[13.5px] leading-relaxed text-dim", typing && "max-sm:hidden")} />}
 
         {config.mode === "stub" && <p className="mt-5 text-[12.5px] text-dim">Stub mode: no model key is set, so answers are quoted from the notes by keyword match.</p>}
 

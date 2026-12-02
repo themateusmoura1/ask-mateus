@@ -14,7 +14,8 @@ describe("access gate", () => {
 
   it("tells an outsider only whose site it is and that it logs", async () => {
     const body = (await (await world().send("/api/session")).json()) as any;
-    expect(body).toEqual({ authed: false, title: "Ask Sam", owner: "Sam", retentionDays: 90 });
+    // The repository address is public anyway.
+    expect(body).toEqual({ authed: false, title: "Ask Sam", owner: "Sam", retentionDays: 90, repo: "https://github.com/themateusmoura1/ask-mateus" });
   });
 
   it("lets a valid code in with a signed, HTTP-only cookie", async () => {

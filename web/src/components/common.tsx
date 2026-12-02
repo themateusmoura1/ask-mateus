@@ -44,3 +44,17 @@ export function ThemeToggle({ dark, onToggle, className }: { dark: boolean; onTo
     </Button>
   );
 }
+
+/** "Want to know how this was built?" with a link to the public source code. */
+export function RepoLink({ url, className }: { url?: string; className?: string }) {
+  if (!url) return null;
+  const path = url.replace(/^https:\/\/github\.com\//, "");
+  return (
+    <p className={className}>
+      Want to know how this was built? The code is on GitHub:{" "}
+      <a href={url} target="_blank" rel="noopener" className="inline-block font-medium text-foreground underline decoration-1 underline-offset-4 hover:text-link">
+        {path}
+      </a>
+    </p>
+  );
+}

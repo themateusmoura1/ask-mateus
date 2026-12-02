@@ -19,6 +19,8 @@ export interface Site {
   openingFor: string;
   starters: string[];
   links: { label: string; url: string }[];
+  /** The public source code, shown on the front page and the assistant screen. */
+  repo?: string;
 }
 
 /** Everything the assistant knows. Stored privately in KV, never in the repo. */

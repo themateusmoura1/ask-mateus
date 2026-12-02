@@ -8,6 +8,7 @@ export interface SessionInfo {
   title: string;
   owner: string;
   retentionDays: number;
+  repo?: string;
 }
 
 export interface Config {
@@ -18,6 +19,7 @@ export interface Config {
   opening: string;
   starters: string[];
   links: { label: string; url: string }[];
+  repo?: string;
   maxMessageChars: number;
   retentionDays: number;
   /** What this deployment runs on, already filtered to what is switched on. */

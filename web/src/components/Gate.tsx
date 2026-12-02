@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Title } from "@/components/common";
+import { RepoLink, Title } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -66,6 +66,8 @@ export function Gate({ session, message, onEntered }: { session: SessionInfo; me
           </p>
 
           <RequestForm />
+
+          <RepoLink url={session.repo} className="mt-6 border-t pt-5 text-[14.5px] leading-relaxed text-muted-foreground" />
 
           <p className="mt-6 border-t pt-4 text-[13.5px] leading-relaxed text-dim">
             Conversations here are logged and {session.owner} can read them: your questions, the answers and which code you used. Logs are deleted after{" "}
