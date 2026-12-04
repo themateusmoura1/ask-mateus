@@ -20,7 +20,7 @@ import { searchNotes } from "./search";
 import { activeStack } from "./stack";
 import { liveNote, wantsStats } from "./stats";
 import type { Bundle, Deps, Env, Note, Reply, Session } from "./types";
-import { rememberForSpeech, speak } from "./voice";
+import { rememberForSpeech, speak, voiceName } from "./voice";
 
 const MAX_BODY_BYTES = 8_000;
 const EARLIER_QUESTIONS = 4;
@@ -353,6 +353,12 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
   reply.speak = await rememberForSpeech(env, reply.text);
   reply.trace = trace;
   return json(reply);
+}
+
+/** The greeting for this visitor, with the label on their code. */
+function openingFor(site: Bundle["site"], session: Session): string {
+  const label = session.code.label.replace(/[<>]/g, "").trim();
+  return label && site.openingFor ? site.openingFor.replace("{label}", label) : site.opening;
 }
 
 /** What the answer check decided, in words for the trace. */
@@ -720,13 +726,13 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   if (path === "/api/config" && request.method === "GET") {
     const cfg = settings(env);
     const { site } = bundle;
-    const label = session.code.label.replace(/[<>]/g, "").trim();
     return json({
       mode: cfg.live ? "live" : "stub",
       voice: cfg.voice,
+      voiceName: voiceName(env),
       title: site.title,
       firstName: site.firstName,
-      opening: label && site.openingFor ? site.openingFor.replace("{label}", label) : site.opening,
+      opening: openingFor(site, session),
       starters: [...site.starters, ...(bundle.demos ?? []).map((d) => d.starter)],
       // In the order the files ask for. Without one, the scored pipeline is first.
       demos: [...(bundle.demos ?? [])].sort((a, b) => orderOf(a) - orderOf(b)).map((d) => ({ id: d.id, title: d.title, type: d.type ?? "pipeline", starter: d.starter })),
@@ -739,7 +745,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   }
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, deps, bundle, session);
   if (path === "/api/contact" && request.method === "POST") return contact(request, env, deps, bundle, session);
-  if (path.startsWith("/api/speak/") && request.method === "GET") return speak(env, deps, session, path.slice("/api/speak/".length));
+  if (path.startsWith("/api/speak/") && request.method === "GET") return speak(env, deps, session, path.slice("/api/speak/".length), openingFor(bundle.site, session));
   if (path.startsWith("/api/demo/")) return demoRoute(request, env, deps, bundle, session, path);
   // The live connection. It is tied to this session, so it only ever carries this visitor's events.
   if (path === "/api/live" && request.method === "GET") return connect(env, session.sid, request);

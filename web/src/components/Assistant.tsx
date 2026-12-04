@@ -52,7 +52,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
 
   const [mood, setMoodState] = useState<Mood>("idle");
   const [hint, setHint] = useState("Tap to start");
-  const [reply, setReply] = useState<Reply>({ kind: "smalltalk", text: config.opening, sources: [], openContact: false });
+  const [reply, setReply] = useState<Reply>({ kind: "smalltalk", text: config.opening, sources: [], openContact: false, speak: config.voice ? "opening" : undefined });
   const [question, setQuestion] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,7 +101,13 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
     async (next: Reply) => {
       if (mutedRef.current || !started.current) return idle();
       setMood("speaking", "Speaking. Tap to stop");
-      const result = await voice.speak(next, config.voice);
+      // The voice call shows in the trace as one more step, after the answer's own.
+      const result = await voice.speak(next, config.voice, (step) =>
+        setTrace((steps) => {
+          const before = steps.filter((s) => s.id !== "voice");
+          return upsert(steps, { ...step, ms: (before[before.length - 1]?.ms ?? 0) + step.ms });
+        }),
+      );
       if (result === "silent") setCaptions(true); // no voice on this device: make sure the words show
       if (result !== "stopped") idle();
     },
@@ -112,8 +118,9 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
     async (text: string) => {
       const message = text.trim().slice(0, config.maxMessageChars);
       if (!message || busy) return;
-      // No started.current here: typing a question does not switch the voice on.
-      // The orb or the microphone does that.
+      // With Sound on, a typed question is answered aloud too. Sending is a tap or a
+      // key press, which is what lets the browser play the audio.
+      if (!mutedRef.current) started.current = true;
       voice.unlock();
       voice.stop();
       setBusy(true);

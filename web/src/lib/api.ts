@@ -14,6 +14,8 @@ export interface SessionInfo {
 export interface Config {
   mode: "live" | "stub";
   voice: boolean;
+  /** Which service and model speak, such as "ElevenLabs, eleven_multilingual_v2". */
+  voiceName?: string;
   title: string;
   firstName: string;
   opening: string;
@@ -138,10 +140,19 @@ export async function sendContact(form: Record<string, unknown>): Promise<{ ok: 
   }
 }
 
-export async function fetchSpeech(id: string): Promise<Blob> {
+export interface Speech {
+  audio: Blob;
+  /** Which service and model spoke. */
+  voice: string;
+  /** How long the voice call took on the server. */
+  ms: number;
+  chars: number;
+}
+
+export async function fetchSpeech(id: string): Promise<Speech> {
   const res = await fetch(`/api/speak/${id}`);
-  if (!res.ok) throw new Error("no audio");
-  return res.blob();
+  if (!res.ok) throw new Error(res.status === 429 ? "The voice budget for today is used up" : "The voice call failed");
+  return { audio: await res.blob(), voice: res.headers.get("x-voice") || "the site's voice", ms: Number(res.headers.get("x-voice-ms")) || 0, chars: Number(res.headers.get("x-voice-chars")) || 0 };
 }
 
 // ------------------------------------------------------------------ demos

@@ -19,10 +19,11 @@ export async function rememberForSpeech(env: Env, text: string): Promise<string 
 }
 
 /** Speaks a stored reply with ElevenLabs when it is set up, otherwise with OpenAI text to speech. */
-export async function speak(env: Env, deps: Deps, session: Session, id: string): Promise<Response> {
+export async function speak(env: Env, deps: Deps, session: Session, id: string, opening?: string): Promise<Response> {
   const cfg = settings(env);
-  if (!cfg.voice || !/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
-  const text = await env.STORE.get(`say:${id}`);
+  // "opening" is the greeting this visitor was given, which the server wrote too.
+  if (!cfg.voice || !(id === "opening" || /^[0-9a-f-]{36}$/.test(id))) return new Response("Not found", { status: 404 });
+  const text = id === "opening" ? opening || null : await env.STORE.get(`say:${id}`);
   if (!text) return new Response("Not found", { status: 404 });
   if (!(await takeVoiceChars(env, deps, text.length))) {
     await logEvent(env, deps, { type: "safety", what: "voice_cap", sid: session.sid, label: session.code.label });
@@ -30,6 +31,7 @@ export async function speak(env: Env, deps: Deps, session: Session, id: string):
   }
 
   const eleven = cfg.voiceProvider === "elevenlabs";
+  const began = deps.now().getTime();
   const res = eleven
     ? await deps.fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(cfg.elevenVoice)}?output_format=mp3_44100_128`, {
         method: "POST",
@@ -44,5 +46,15 @@ export async function speak(env: Env, deps: Deps, session: Session, id: string):
     return new Response("Voice is unavailable right now", { status: 502 });
   }
   await logEvent(env, deps, { type: "voice", sid: session.sid, codeId: session.code.id, label: session.code.label, chars: text.length });
-  return new Response(res.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
+  // What spoke, for the trace on the page. Names only: no key, no voice settings beyond the model.
+  return new Response(res.body, {
+    headers: { "content-type": "audio/mpeg", "cache-control": "no-store", "x-voice": voiceName(env), "x-voice-ms": String(deps.now().getTime() - began), "x-voice-chars": String(text.length) },
+  });
+}
+
+/** The voice in words, for the page: "ElevenLabs, eleven_multilingual_v2". */
+export function voiceName(env: Env): string {
+  const cfg = settings(env);
+  if (!cfg.voice) return "";
+  return cfg.voiceProvider === "elevenlabs" ? `ElevenLabs, ${cfg.elevenModel}` : `OpenAI, ${cfg.ttsModel}`;
 }

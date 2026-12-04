@@ -1,4 +1,8 @@
 import { fetchSpeech, type Reply } from "./api";
+import type { TraceStep } from "./live";
+
+/** Gets told what the voice is doing, for the trace. */
+export type VoiceReport = (step: TraceStep) => void;
 import type { OrbHandle } from "./orb";
 
 /**
@@ -36,7 +40,7 @@ export class Voice {
   }
 
   /** Resolves "spoken", "stopped" (interrupted) or "silent" (this device has no voice). */
-  async speak(reply: Reply, useServerVoice: boolean): Promise<"spoken" | "stopped" | "silent"> {
+  async speak(reply: Reply, useServerVoice: boolean, report?: VoiceReport): Promise<"spoken" | "stopped" | "silent"> {
     this.stop();
     const token = this.token;
     try {
@@ -45,7 +49,7 @@ export class Voice {
         // quiet and let the caption carry it. Mixing in the browser's voice
         // would make the assistant change voices mid-conversation.
         if (!reply.speak) return "silent";
-        await this.fromServer(reply.speak, token);
+        await this.fromServer(reply.speak, token, report);
       } else {
         await this.fromBrowser(reply.text, token);
       }
@@ -57,8 +61,19 @@ export class Voice {
     return "spoken";
   }
 
-  private async fromServer(id: string, token: number) {
-    const audio = new Audio(URL.createObjectURL(await fetchSpeech(id)));
+  private async fromServer(id: string, token: number, report?: VoiceReport) {
+    const began = performance.now();
+    const step = (status: TraceStep["status"], detail: string) => report?.({ id: "voice", label: "Voice", status, detail, ms: Math.round(performance.now() - began) });
+    step("running", "Asking the voice model to read the answer aloud.");
+    let speech;
+    try {
+      speech = await fetchSpeech(id);
+    } catch (error) {
+      step("blocked", `${(error as Error).message}. The words stay on screen.`);
+      throw error;
+    }
+    step("ok", `${speech.voice} read ${speech.chars} characters aloud. The call took ${(speech.ms / 1000).toFixed(1)} s.`);
+    const audio = new Audio(URL.createObjectURL(speech.audio));
     if (token !== this.token) return;
     this.current = audio;
 

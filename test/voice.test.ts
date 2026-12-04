@@ -28,4 +28,25 @@ describe("the ElevenLabs voice", () => {
     const ids = ((await (await w.send("/api/config")).json()) as any).stack.map((s: any) => s.id);
     expect(ids).toContain("elevenlabs");
   });
+
+  it("says which voice spoke, for the trace on the page", async () => {
+    const w = world({ env: ELEVEN });
+    const { reply } = await w.ask("How does the returns agent work?");
+    const audio = await w.send(`/api/speak/${reply.speak}`);
+    expect(audio.headers.get("x-voice")).toBe("ElevenLabs, eleven_multilingual_v2");
+    expect(audio.headers.get("x-voice-chars")).toBe(String(reply.text.length));
+    await w.login();
+    expect(((await (await w.send("/api/config")).json()) as any).voiceName).toBe("ElevenLabs, eleven_multilingual_v2");
+  });
+
+  it("speaks the visitor's own greeting, and nothing else without an id", async () => {
+    const w = world({ env: ELEVEN });
+    await w.login();
+    const config = (await (await w.send("/api/config")).json()) as any;
+    expect((await w.send("/api/speak/opening")).status).toBe(200);
+    const call = w.calls.find((c) => c.url.includes("api.elevenlabs.io"))!;
+    expect(call.body.text).toBe(config.opening);
+    expect((await w.send("/api/speak/anything-else")).status).toBe(404);
+    expect((await w.send("/api/speak/opening", { cookie: null })).status).toBe(401);
+  });
 });
