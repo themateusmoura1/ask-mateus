@@ -78,6 +78,9 @@
     "OPENAI_TTS_VOICE": "sage",
     // How the voice should sound. OpenAI's voices have no fixed accent; this line sets it.
     "OPENAI_TTS_INSTRUCTIONS": "Speak in British English with a natural southern English accent. Calm, clear and friendly, at a conversational pace.",
+    // With an ElevenLabs key set, this voice speaks the answers instead of OpenAI's.
+    "ELEVENLABS_VOICE_ID": "MzqUf1HbJ8UmQ0wUsx2p",
+    "ELEVENLABS_MODEL": "eleven_multilingual_v2",
     "DAILY_VOICE_CHARS": "20000"
   },
   "observability": { "enabled": true }

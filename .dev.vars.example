@@ -17,6 +17,10 @@ AI_GATEWAY_TOKEN=
 OPENAI_API_KEY=
 
 
+# Spoken answers in a chosen ElevenLabs voice. Wins over the OpenAI voice.
+# The voice is ELEVENLABS_VOICE_ID in wrangler.jsonc.
+ELEVENLABS_API_KEY=
+
 # Where "talk to the real person" requests are announced. Pick one or both.
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=

@@ -1,4 +1,4 @@
-import { hasClaude, hasOpenAI } from "./providers";
+import { hasClaude, hasElevenLabs, hasOpenAI } from "./providers";
 import type { Env, Site } from "./types";
 
 function num(value: string | undefined, fallback: number): number {
@@ -20,8 +20,11 @@ export function settings(env: Env) {
     retentionDays: Math.max(1, num(env.LOG_RETENTION_DAYS, 90)),
     dailyVoiceChars: num(env.DAILY_VOICE_CHARS, 20000),
     live: hasClaude(env),
-    // OpenAI speaks the answers. Without it, the browser's own voice is used.
-    voice: hasOpenAI(env),
+    // ElevenLabs speaks the answers when it is set up, then OpenAI. Without either, the browser's own voice is used.
+    voice: hasElevenLabs(env) || hasOpenAI(env),
+    voiceProvider: (hasElevenLabs(env) ? "elevenlabs" : "openai") as "elevenlabs" | "openai",
+    elevenVoice: env.ELEVENLABS_VOICE_ID || "",
+    elevenModel: env.ELEVENLABS_MODEL || "eleven_multilingual_v2",
     ttsModel: env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
     ttsVoice: env.OPENAI_TTS_VOICE || "cedar",
     ttsInstructions: (env.OPENAI_TTS_INSTRUCTIONS || "").trim(),

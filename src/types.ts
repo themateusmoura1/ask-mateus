@@ -63,6 +63,8 @@ export interface Env {
   GATEWAY_PROVIDERS?: string;
   /** Turns on embedding search over the notes and the OpenAI voice. */
   OPENAI_API_KEY?: string;
+  /** Speaks the answers in a chosen ElevenLabs voice. Needs ELEVENLABS_VOICE_ID too. Wins over the OpenAI voice. */
+  ELEVENLABS_API_KEY?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   RESEND_API_KEY?: string;
@@ -102,6 +104,8 @@ export interface Env {
   OPENAI_TTS_VOICE?: string;
   /** Optional. Steers accent and tone on models that accept it, such as gpt-4o-mini-tts. */
   OPENAI_TTS_INSTRUCTIONS?: string;
+  ELEVENLABS_VOICE_ID?: string;
+  ELEVENLABS_MODEL?: string;
   DAILY_VOICE_CHARS?: string;
 }
 

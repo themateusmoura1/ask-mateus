@@ -1,4 +1,4 @@
-import { hasClaude, hasOpenAI } from "./providers";
+import { hasClaude, hasElevenLabs, hasOpenAI } from "./providers";
 import type { Env } from "./types";
 
 /**
@@ -126,6 +126,16 @@ export const STACK: StackItem[] = [
     proof: { file: "src/providers.ts", pattern: "api.openai.com/v1" },
     host: "api.openai.com",
     active: (env) => hasOpenAI(env),
+  },
+  {
+    id: "elevenlabs",
+    name: "ElevenLabs",
+    where: "outside",
+    what: "Speaks the answers in the voice the owner picked.",
+    why: "One fixed voice that sounds the same on every answer, so the assistant has one recognisable voice.",
+    proof: { file: "src/voice.ts", pattern: "api.elevenlabs.io/v1" },
+    host: "api.elevenlabs.io",
+    active: (env) => hasElevenLabs(env),
   },
   {
     id: "telegram",
