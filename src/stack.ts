@@ -157,6 +157,16 @@ export const STACK: StackItem[] = [
     host: "api.resend.com",
     active: (env) => Boolean(env.RESEND_API_KEY && env.NOTIFY_EMAIL_TO && env.NOTIFY_EMAIL_FROM),
   },
+  {
+    id: "posthog",
+    name: "PostHog",
+    where: "outside",
+    what: "Counts visits, questions and demo runs, by access code id. It gets no question, answer, name or IP address.",
+    why: "Funnels and trends without building them, hosted in the EU. The page sends through the Worker, so no visitor talks to PostHog directly.",
+    proof: { file: "src/analytics.ts", pattern: "eu.i.posthog.com" },
+    host: "eu.i.posthog.com",
+    active: (env) => Boolean(env.POSTHOG_KEY),
+  },
 ];
 
 /** What is switched on in this deployment, in the form the page shows. */

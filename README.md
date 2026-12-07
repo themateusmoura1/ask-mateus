@@ -22,6 +22,7 @@ The Live demos tab (`#demos` in the address) is a shelf of example agents that s
 browser ──> Cloudflare Worker ──> AI Gateway ─┬─> Claude: answers and demo drafts
                │                              └─> OpenAI: search and voice
                ├─ ElevenLabs: the voice, when it is set up
+               ├─ PostHog: usage counts by access code id, when it is set up
                ├─ gate: access code -> signed cookie
                ├─ guard: checks every reply in code before showing it
                ├─ private KV: notes, hashed codes, logs, counters, requests
@@ -29,7 +30,7 @@ browser ──> Cloudflare Worker ──> AI Gateway ─┬─> Claude: answers 
                └─ Telegram or email: "a request is waiting", to the owner only
 ```
 
-One Cloudflare Worker (`src/index.ts`) serves the API and the front end in `web/`: React, Vite, Tailwind and shadcn/ui, built to `dist/`. The fonts are bundled and the Content Security Policy in `web/public/_headers` allows no other sites. The static files contain nothing about me, and a test checks that. Before a valid code the API gives out only the site title, my first name and the log retention period.
+One Cloudflare Worker (`src/index.ts`) serves the API and the front end in `web/`: React, Vite, Tailwind and shadcn/ui, built to `dist/`. The fonts are bundled and the Content Security Policy in `web/public/_headers` allows no other sites. The static files contain nothing about me, and a test checks that. Before a valid code the API gives out only the site title, my first name, the log retention period and, with analytics on, the PostHog project key.
 
 A question (`POST /api/chat`) goes through these steps, each shown in the trace:
 
@@ -79,6 +80,14 @@ A contact request is stored as `pending` and announced to me only, by Telegram o
 
 Logs go to private KV with a time to live, 90 days by default (`LOG_RETENTION_DAYS`). They hold code uses and wrong attempts (never the code itself), questions and answers with their sources, outcome and cost, safety events, voice characters, demo runs, request changes and errors. The admin page shows them per code and per day, plus the questions the notes couldn't answer, which tells me what to write next. Raw IPs are never stored: limits use a salted hash of the IP and the date. A test checks that secrets, codes and IPs never reach storage.
 
+### Analytics
+
+With `POSTHOG_KEY` set in `wrangler.jsonc`, the site sends usage events to PostHog in the EU. With it empty, nothing is sent and the browser never loads the PostHog code.
+
+The Worker sends one event for each thing it already logs: a code entered or rejected, a question with its outcome, sources, tokens and cost, a demo action, a spoken answer, a request and a safety stop. The page sends page views and clicks on buttons and links. It posts them to `/api/ph` on this site and the Worker passes them on (`src/analytics.ts`), so the Content Security Policy still allows no other site and PostHog sees Cloudflare's address in place of the visitor's.
+
+PostHog knows a visitor by the id of their access code. It does not get the label, and it gets no question, answer, name, email or IP address. The page stores nothing in the browser for PostHog, so there is no cookie and no local storage. Session recording, surveys and feature flags are off, and the page removes a personal link from any address before an event leaves. PostHog keeps events under its own retention setting, so the 90 day deletion covers only the KV logs.
+
 ### The demos
 
 Each demo is a JSON file in `knowledge/demos/` (made-up ones in `knowledge.example/demos/`), run by one of three engines. Runs use made-up input, return the server's own trace and send nothing. The upload script refuses a case with a phone number or an email address outside a made-up domain.
@@ -119,8 +128,9 @@ Outside Cloudflare:
 | ElevenLabs | Speaks the answers in the voice the owner picked. | One fixed voice that sounds the same on every answer, so the assistant has one recognisable voice. |
 | Telegram | Tells the owner a contact request is waiting, with Approve and Decline buttons. | The owner can approve from a phone in one tap. |
 | Resend | Emails the owner when a contact request is waiting. | A fallback for the owner's own alerts. It never emails a visitor. |
+| PostHog | Counts visits, questions and demo runs, by access code id. It gets no question, answer, name or IP address. | Funnels and trends without building them, hosted in the EU. The page sends through the Worker, so no visitor talks to PostHog directly. |
 
-Not used: D1, R2, Queues, Workflows and Workers for Platforms. The rate limits are counters in KV. AI Gateway, Secrets Store, Access, OpenAI, ElevenLabs, Telegram and Resend are optional and off until they are set up.
+Not used: D1, R2, Queues, Workflows and Workers for Platforms. The rate limits are counters in KV. AI Gateway, Secrets Store, Access, OpenAI, ElevenLabs, Telegram, Resend and PostHog are optional and off until they are set up.
 
 ## Guard rules
 
@@ -235,7 +245,7 @@ Treat every note as public: a visitor with a code can get the assistant to repea
 
 ## Tests
 
-`npm test` runs about 225 Vitest tests in `test/`, with the network, the clock and KV faked (`test/helpers.ts`). They cover the gate and sessions, personal links, access requests, Cloudflare Access tokens, the harness and the humanizer pass, grounding and leak checks, limits and spend caps, logging and retention, the live trace and Telegram approvals, search, each demo engine, the two personal assistants, the shape's motion, the stack list, the commit check, the knowledge lint and the account pin. One test runs only when a private `knowledge/demos/` folder exists.
+`npm test` runs about 225 Vitest tests in `test/`, with the network, the clock and KV faked (`test/helpers.ts`). They cover the gate and sessions, personal links, access requests, Cloudflare Access tokens, the harness and the humanizer pass, grounding and leak checks, limits and spend caps, logging and retention, the live trace and Telegram approvals, search, analytics, each demo engine, the two personal assistants, the shape's motion, the stack list, the commit check, the knowledge lint and the account pin. One test runs only when a private `knowledge/demos/` folder exists.
 
 ## Limitations
 

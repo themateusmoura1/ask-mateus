@@ -77,6 +77,8 @@ export interface Env {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
   VISITOR_SALT?: string;
+  /** PostHog project key. Public by design: the page sends it too. Empty means no analytics. */
+  POSTHOG_KEY?: string;
   SESSION_SECRET?: string;
 
   // Plain settings from wrangler.jsonc.
@@ -113,6 +115,8 @@ export interface Env {
 export interface Deps {
   fetch: typeof fetch;
   now: () => Date;
+  /** Lets work finish after the reply has gone out. Missing in tests, where it is awaited instead. */
+  later?: (work: Promise<unknown>) => void;
 }
 
 export type Kind = "answer" | "unknown" | "off_limits" | "contact" | "smalltalk";

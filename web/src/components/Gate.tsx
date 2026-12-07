@@ -72,6 +72,7 @@ export function Gate({ session, message, onEntered }: { session: SessionInfo; me
           <p className="mt-6 border-t pt-4 text-[13.5px] leading-relaxed text-dim">
             Conversations here are logged and {session.owner} can read them: your questions, the answers and which code you used. Logs are deleted after{" "}
             {session.retentionDays} days. Your IP address is not stored.
+            {session.analytics && " Page views, clicks and usage counts go to PostHog in the EU, with no cookie and none of what you type."}
           </p>
         </CardContent>
       </Card>

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { accessIdentity, accessOn } from "./access";
+import { analyticsOn, relay } from "./analytics";
 import { accessNotice, approvalEmail, createAccessRequest, decideAccess, listAccessRequests, looksAutomated, validateAccess, type AccessInput } from "./access-request";
 import { fixed, settings } from "./config";
 import { createRequest, decide, emailOwner, listRequests, notify, validate, type ContactInput, type RequestState } from "./contact";
@@ -144,7 +145,7 @@ function outcomeOf(kind: Reply["kind"]): "answered" | "refused" | "unknown" | "c
 async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, session: Session): Promise<Response> {
   const cfg = settings(env);
   const words = fixed(bundle.site);
-  const who = { sid: session.sid, label: session.code.label };
+  const who = { sid: session.sid, codeId: session.code.id, label: session.code.label };
 
   // Every check below is also a step in the trace. Each step is pushed to the
   // visitor's page the moment it happens, and the full list rides along with
@@ -396,7 +397,7 @@ async function contact(request: Request, env: Env, deps: Deps, bundle: Bundle, s
   }
 
   const saved = await createRequest(env, deps, bundle.site, { label: session.code.label, sid: session.sid }, checked);
-  await logEvent(env, deps, { type: "contact", id: saved.id, state: "pending", label: session.code.label });
+  await logEvent(env, deps, { type: "contact", id: saved.id, state: "pending", label: session.code.label, codeId: session.code.id });
   // The visitor's page shows "waiting" now, and changes the moment the owner decides.
   await emit(env, session.sid, { type: "request", id: saved.id, state: "pending" });
   await notify(env, deps, bundle.site, saved, new URL(request.url).origin);
@@ -413,7 +414,7 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
   const [, , , id, action] = path.split("/");
   const found = (bundle.demos ?? []).find((d) => d.id === id);
   if (!found) return json({ error: "Not found" }, 404);
-  const who = { sid: session.sid, label: session.code.label, demo: found.id };
+  const who = { sid: session.sid, codeId: session.code.id, label: session.code.label, demo: found.id };
 
   if (!action && request.method === "GET") return json(found.type === "flow" ? describeFlow(found) : isPipeline(found) ? describeDemo(resolveDemo(found, session.code.variant)) : describeData(found));
   if (request.method !== "POST") return json({ error: "Not found" }, 404);
@@ -702,6 +703,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   if (path === "/api/access-request" && request.method === "POST") return requestAccess(request, env, deps);
   if (path === "/api/logout" && request.method === "POST") return json({ ok: true }, 200, { "set-cookie": clearCookie });
   if (path === "/api/telegram/webhook" && request.method === "POST") return telegramWebhook(request, env, deps);
+  if (path.startsWith("/api/ph/")) return relay(request, env, deps, url);
 
   const session = await readSession(request, env, deps);
   const bundle = await loadBundle(env);
@@ -714,6 +716,10 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
       retentionDays: settings(env).retentionDays,
       // Public anyway, and it lets a visitor without a code see how the site is built.
       repo: publicRepo(bundle?.site.repo),
+      // The PostHog project key, when analytics is on. It can only send events, so it is not a secret.
+      analytics: env.POSTHOG_KEY || undefined,
+      // A signed-in visitor also gets the id of their own access code, so the page and the Worker name them the same way.
+      visitor: session && analyticsOn(env) ? session.code.id : undefined,
     });
   }
   if (!session) return json({ error: "You need an access code to use this." }, 401);
@@ -741,6 +747,8 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
       maxMessageChars: cfg.maxMessageChars,
       retentionDays: cfg.retentionDays,
       stack: activeStack(env),
+      // The id of this visitor's access code, so the page's events and the Worker's line up.
+      visitor: analyticsOn(env) ? session.code.id : undefined,
     });
   }
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, deps, bundle, session);
@@ -756,7 +764,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
 export { SessionRoom };
 
 export default {
-  fetch(request: Request, env: Env): Promise<Response> {
-    return handle(request, env, { fetch: (input, init) => fetch(input, init), now: () => new Date() });
+  fetch(request: Request, env: Env, ctx: { waitUntil(work: Promise<unknown>): void }): Promise<Response> {
+    return handle(request, env, { fetch: (input, init) => fetch(input, init), now: () => new Date(), later: (work) => ctx.waitUntil(work) });
   },
 };

@@ -1,3 +1,4 @@
+import { forward } from "./analytics";
 import { settings } from "./config";
 import type { Deps, Env } from "./types";
 
@@ -27,13 +28,14 @@ export type LogEvent =
       type: "safety";
       what: "injection" | "dump" | "private" | "gateway_guardrail" | "leak_blocked" | "visitor_limit" | "spend_cap" | "wrong_code_limit" | "voice_cap" | "access_request_bot" | "access_request_queue_full";
       sid?: string;
+      codeId?: string;
       label?: string;
       question?: string;
     }
   | { type: "voice"; sid: string; codeId: string; label: string; chars: number }
-  | { type: "contact"; id: string; state: string; label: string }
+  | { type: "contact"; id: string; state: string; label: string; codeId?: string }
   | { type: "access_request"; id: string; state?: string; label?: string }
-  | { type: "demo"; sid: string; label: string; demo: string; case: string; action: "run" | "approve" | "send" | "list" | "research" | "ask" | "decide"; result: string }
+  | { type: "demo"; sid: string; codeId?: string; label: string; demo: string; case: string; action: "run" | "approve" | "send" | "list" | "research" | "ask" | "decide"; result: string }
   | { type: "error"; where: string; message: string };
 
 export type Logged = LogEvent & { at: string };
@@ -41,8 +43,8 @@ export type Logged = LogEvent & { at: string };
 let sequence = 0;
 
 export async function logEvent(env: Env, deps: Deps, event: LogEvent): Promise<void> {
+  const at = deps.now().toISOString();
   try {
-    const at = deps.now().toISOString();
     // The counter keeps events written in the same millisecond in order.
     const key = `log:${at}:${String(sequence++ % 1_000_000).padStart(6, "0")}${crypto.randomUUID().slice(0, 6)}`;
     const ttl = settings(env).retentionDays * 86_400;
@@ -51,6 +53,8 @@ export async function logEvent(env: Env, deps: Deps, event: LogEvent): Promise<v
     // Logging must never break an answer.
     console.error("log write failed", error);
   }
+  // With PostHog set up, the same event goes there without its text or the code's label.
+  await forward(env, deps, event, at);
 }
 
 export async function readLogs(env: Env, deps: Deps, days: number): Promise<Logged[]> {

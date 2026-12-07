@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Assistant } from "@/components/Assistant";
 import { ThemeToggle, useTheme } from "@/components/common";
 import { Gate } from "@/components/Gate";
+import { forgetVisitor, knowVisitor, startAnalytics } from "@/lib/analytics";
 import { enterLink, getConfig, getSession, personalLink, type Config, type SessionInfo } from "@/lib/api";
 import "./index.css";
 
@@ -19,6 +20,7 @@ function App() {
       setMessage(result.error);
     } else {
       setConfig(result);
+      if (result?.visitor) knowVisitor(result.visitor);
     }
   }, []);
 
@@ -33,6 +35,8 @@ function App() {
       }
       if (location.pathname !== "/") history.replaceState(null, "", `/${location.hash}`);
       const info = await getSession();
+      // Started only now, after the personal link has left the address bar.
+      startAnalytics(info.analytics, info.visitor);
       if (info.authed) await loadConfig();
       else if (failed) setMessage(failed);
       setSession(info);
@@ -60,6 +64,7 @@ function App() {
       dark={theme.dark}
       onToggleTheme={theme.toggle}
       onSignedOut={() => {
+        forgetVisitor();
         setConfig(null);
         setMessage("Your access has ended. Enter a code to continue.");
       }}

@@ -9,6 +9,10 @@ export interface SessionInfo {
   owner: string;
   retentionDays: number;
   repo?: string;
+  /** The PostHog project key, when analytics is on. */
+  analytics?: string;
+  /** The id of this visitor's access code, once signed in and with analytics on. */
+  visitor?: string;
 }
 
 export interface Config {
@@ -24,6 +28,8 @@ export interface Config {
   repo?: string;
   maxMessageChars: number;
   retentionDays: number;
+  /** The id of this visitor's access code, sent only when analytics is on. */
+  visitor?: string;
   /** What this deployment runs on, already filtered to what is switched on. */
   stack?: { id: string; name: string; where: "cloudflare" | "outside"; what: string }[];
   demos?: { id: string; title: string; type: "pipeline" | "data" | "flow"; starter: string }[];

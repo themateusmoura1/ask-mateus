@@ -81,7 +81,10 @@
     // With an ElevenLabs key set, this voice speaks the answers instead of OpenAI's.
     "ELEVENLABS_VOICE_ID": "MzqUf1HbJ8UmQ0wUsx2p",
     "ELEVENLABS_MODEL": "eleven_multilingual_v2",
-    "DAILY_VOICE_CHARS": "20000"
+    "DAILY_VOICE_CHARS": "20000",
+    // PostHog (EU) project key. It can only send events, so it is not a secret:
+    // the page sends it too. Empty means no analytics at all.
+    "POSTHOG_KEY": "phc_wHLZpPYW8YTtsQN9L3LXQAeXXk6gAje7JdJ443orbiao"
   },
   "observability": { "enabled": true }
 }

@@ -26,7 +26,7 @@ export async function speak(env: Env, deps: Deps, session: Session, id: string, 
   const text = id === "opening" ? opening || null : await env.STORE.get(`say:${id}`);
   if (!text) return new Response("Not found", { status: 404 });
   if (!(await takeVoiceChars(env, deps, text.length))) {
-    await logEvent(env, deps, { type: "safety", what: "voice_cap", sid: session.sid, label: session.code.label });
+    await logEvent(env, deps, { type: "safety", what: "voice_cap", sid: session.sid, codeId: session.code.id, label: session.code.label });
     return new Response("Voice budget used for today", { status: 429 });
   }
 
