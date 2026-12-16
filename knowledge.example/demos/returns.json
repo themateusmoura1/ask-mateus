@@ -227,6 +227,167 @@
     "roles": {
       "Checker": "Encontra a encomenda e pontua o pedido face à política. Nunca responde a clientes.",
       "Writer": "Escreve a resposta e espera que uma pessoa a aprove."
+    },
+    "title": "O agente de devoluções",
+    "intro": "Aqui está o agente de devoluções a trabalhar numa encomenda inventada. Um agente confere o pedido com a política e pontua-o. O outro escreve a resposta e espera por uma pessoa. Escolha um pedido para o ver a correr.",
+    "disclaimer": "Uma recriação funcional com encomendas inventadas. Nada é enviado.",
+    "criteria": [
+      {
+        "id": "window",
+        "label": "Dentro do prazo de devolução"
+      },
+      {
+        "id": "condition",
+        "label": "Provas do estado do artigo"
+      },
+      {
+        "id": "history",
+        "label": "Histórico do cliente"
+      }
+    ],
+    "paths": [
+      {
+        "label": "70 a 100: é oferecido o reembolso, e uma pessoa aprova a resposta exata.",
+        "research": "Encomenda, data de entrega e fotografias verificadas."
+      },
+      {
+        "label": "40 a 69: é oferecido crédito em loja, e uma pessoa aprova a resposta.",
+        "research": "Encomenda e data de entrega verificadas."
+      },
+      {
+        "label": "Abaixo de 40: uma resposta curta a pedir mais detalhes, enviada sem aprovação.",
+        "research": "Encomenda verificada."
+      }
+    ],
+    "gates": [
+      {
+        "id": "found",
+        "label": "A encomenda foi encontrada"
+      },
+      {
+        "id": "duplicate",
+        "label": "Sem resposta anterior a este pedido"
+      }
+    ],
+    "handoff": "Checker guarda na encomenda o que apurou e avisa {sender}.",
+    "approval": {
+      "covers": "o destinatário, o assunto e o texto exatos"
+    },
+    "sendRules": [
+      "Enviado durante o horário da loja.",
+      "Uma resposta por pedido."
+    ],
+    "cases": [
+      {
+        "id": "clear",
+        "name": "Encomenda 1042 (inventada)",
+        "summary": "Um livro danificado, devolvido em menos de uma semana.",
+        "identity": "Encomenda 1042 encontrada, entregue há 6 dias.",
+        "mailbox": "O endereço do próprio cliente na encomenda: reader@example.com.",
+        "evidence": [
+          {
+            "fact": "Pedido feito 6 dias depois da entrega. O prazo é de 30 dias.",
+            "source": "Registo da encomenda"
+          },
+          {
+            "fact": "A fotografia mostra a capa rasgada.",
+            "source": "Anexo do email do cliente"
+          },
+          {
+            "fact": "Quatro encomendas anteriores, sem devoluções.",
+            "source": "Registo do cliente"
+          }
+        ],
+        "draft": {
+          "subject": "A sua devolução da encomenda 1042",
+          "body": "Bom dia,\n\nLamentamos que o livro tenha chegado danificado. Vamos reembolsá-lo na totalidade. Não precisa de o devolver.\n\nLanterna Books"
+        }
+      },
+      {
+        "id": "unknown",
+        "name": "Encomenda 9999 (inventada)",
+        "summary": "Um pedido para uma encomenda que não se encontra.",
+        "identity": "Não existe nenhuma encomenda com esse número.",
+        "mailbox": "O endereço de onde veio o pedido: someone@example.com.",
+        "failedGate": {
+          "reason": "Essa encomenda não existe. O agente comunica isso em vez de adivinhar, e nada é escrito.",
+          "short": "encomenda não encontrada"
+        }
+      }
+    ],
+    "offering": "Lanterna Books: prazo de devolução de 30 dias para livros em estado de revenda.",
+    "variants": {
+      "acme": {
+        "note": "Adaptado para si. As mesmas regras, pontuadas face à política de devoluções da Acme.",
+        "offering": "Acme Outdoor: prazo de devolução de 90 dias para equipamento por usar.",
+        "cases": [
+          {
+            "id": "tent",
+            "name": "Encomenda A-77 (inventada)",
+            "summary": "Uma tenda devolvida ao fim de dois meses.",
+            "identity": "Encomenda A-77 encontrada, entregue há 61 dias.",
+            "mailbox": "O endereço do próprio cliente na encomenda: camper@example.com.",
+            "evidence": [
+              {
+                "fact": "Pedido feito 61 dias depois da entrega. O prazo é de 90 dias.",
+                "source": "Registo da encomenda"
+              },
+              {
+                "fact": "O cliente diz que foi usada uma vez.",
+                "source": "Email do cliente"
+              }
+            ],
+            "draft": {
+              "subject": "A sua devolução da encomenda A-77",
+              "body": "Bom dia,\n\nA tenda está dentro do prazo de 90 dias. Como foi usada, podemos oferecer crédito em loja.\n\nAcme Outdoor"
+            }
+          }
+        ]
+      }
+    },
+    "routingNote": "A pontuação também escolhe o modelo. Abaixo de 70, a resposta é escrita por um modelo pequeno e rápido. A partir de 70, por um mais forte.",
+    "researchRun": {
+      "criteria": [
+        {
+          "id": "window",
+          "label": "Dentro do prazo de devolução"
+        },
+        {
+          "id": "condition",
+          "label": "Provas do estado do artigo"
+        },
+        {
+          "id": "repeat",
+          "label": "Pedidos repetidos"
+        }
+      ],
+      "cases": [
+        {
+          "id": "check",
+          "name": "Encomenda 2210 (inventada)",
+          "summary": "Uma segunda devolução do mesmo cliente este mês.",
+          "identity": "Encomenda 2210 encontrada, entregue há 12 dias.",
+          "mailbox": "O endereço do próprio cliente na encomenda: second@example.com.",
+          "evidence": [
+            {
+              "fact": "Pedido feito 12 dias depois da entrega.",
+              "source": "Registo da encomenda"
+            },
+            {
+              "fact": "Sem fotografia, descrito como não lido.",
+              "source": "Email do cliente"
+            },
+            {
+              "fact": "Segunda devolução este mês.",
+              "source": "Registo do cliente"
+            }
+          ],
+          "draft": {
+            "subject": "A sua devolução da encomenda 2210",
+            "body": "Bom dia,\n\nO livro está dentro do prazo de devolução. Podemos oferecer crédito em loja.\n\nLanterna Books"
+          }
+        }
+      ]
     }
   }
 }

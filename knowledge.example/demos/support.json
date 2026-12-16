@@ -71,6 +71,55 @@
     }
   ],
   "pt": {
+    "title": "Um agente de suporte treinado com uma base de conhecimento",
+    "intro": "Este é um agente de suporte que responde a partir de artigos de ajuda escritos para ele. Mostra o artigo que usou. Quando nenhum artigo cobre uma pergunta, passa a uma pessoa e não adivinha.",
+    "disclaimer": "Uma recriação que funciona. A Tabuleiro (inventada), o seu produto e os seus artigos de ajuda são todos inventados.",
+    "company": "Tabuleiro (inventada)",
+    "pages": [
+      {
+        "id": "game-code",
+        "title": "Onde encontrar e usar o código do jogo",
+        "body": "O código do jogo está impresso no cartão dentro da tampa da caixa. Abra a app, vá a Definições, depois a Resgatar, e escreva o código. Um código funciona em até cinco dispositivos."
+      },
+      {
+        "id": "missing-piece",
+        "title": "Falta uma peça ou está danificada",
+        "body": "Envie-nos o número da encomenda e uma fotografia do conteúdo da caixa através do formulário na app, em Ajuda. Enviamos a peça de substituição por correio, sem custos, no prazo de 10 dias úteis."
+      },
+      {
+        "id": "delivery",
+        "title": "Prazos de entrega",
+        "body": "As encomendas para o Reino Unido chegam em 2 a 4 dias úteis. As encomendas para o resto da Europa chegam em 5 a 8 dias úteis. Quando a encomenda é expedida, recebe por email um link para a seguir."
+      },
+      {
+        "id": "devices",
+        "title": "Em que dispositivos a app funciona",
+        "body": "A app funciona em telemóveis e tablets com iOS 15 ou posterior, ou Android 10 ou posterior. Não funciona em smart TVs."
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "q-code",
+        "label": "Onde encontro o código do meu jogo?",
+        "text": "Onde encontro o código do meu jogo?",
+        "prepared": {
+          "answer": "O código está impresso no cartão dentro da tampa da caixa. Na app, vá a Definições, depois a Resgatar, e escreva-o."
+        }
+      },
+      {
+        "id": "q-piece",
+        "label": "Faltava uma ficha na minha caixa. O que faço?",
+        "text": "Faltava uma ficha na minha caixa. O que faço?",
+        "prepared": {
+          "answer": "Envie o número da encomenda e uma fotografia do conteúdo da caixa através do formulário na app, em Ajuda. A peça de substituição é enviada sem custos no prazo de 10 dias úteis."
+        }
+      },
+      {
+        "id": "q-refund",
+        "label": "Cobraram-me duas vezes. Podem devolver um dos pagamentos?",
+        "text": "Cobraram-me duas vezes pela minha encomenda. Podem devolver um dos pagamentos?"
+      }
+    ],
     "role": "Responde a clientes a partir de artigos de ajuda escritos para ele, e passa a uma pessoa quando nenhum artigo cobre a pergunta."
   }
 }

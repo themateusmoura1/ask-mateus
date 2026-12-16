@@ -1,5 +1,6 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect } from "react";
+import { tr } from "@/lib/i18n";
 
 const SOFT = [0.23, 1, 0.32, 1] as const;
 
@@ -27,7 +28,7 @@ export function ScoreRing({ value, max, size = 132 }: { value: number; max: numb
   const length = 2 * Math.PI * radius;
   const fraction = Math.max(0, Math.min(1, value / max));
   return (
-    <div className="relative flex-none" style={{ width: size, height: size }} role="img" aria-label={`Score ${value} of ${max}`}>
+    <div className="relative flex-none" style={{ width: size, height: size }} role="img" aria-label={tr("Score {value} of {max}", { value, max })}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-secondary" />
         <motion.circle
@@ -47,7 +48,7 @@ export function ScoreRing({ value, max, size = 132 }: { value: number; max: numb
       <div className="absolute inset-0 grid place-items-center">
         <div className="text-center leading-none">
           <Ticker value={value} className="font-heading text-[34px] font-semibold tracking-[-0.04em] tabular-nums" />
-          <div className="mt-1 text-[12px] text-dim">of {max}</div>
+          <div className="mt-1 text-[12px] text-dim">{tr("of {max}", { max })}</div>
         </div>
       </div>
     </div>

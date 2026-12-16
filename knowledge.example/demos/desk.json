@@ -84,6 +84,68 @@
     }
   ],
   "pt": {
+    "title": "O assistente da empresa, a passar trabalho",
+    "intro": "Este é o assistente da empresa. Responde a partir das páginas aprovadas da empresa e mostra qual usou. Quando uma tarefa pertence a um colega, passa-a ao agente pessoal desse colega e o recibo fica à vista.",
+    "disclaimer": "Uma recriação que funciona. A Casa Aurora (inventada) e tudo o que lhe diz respeito são inventados.",
+    "company": "Casa Aurora (inventada)",
+    "colleague": {
+      "name": "Inês (inventada), das finanças",
+      "agent": "Agente pessoal da Inês",
+      "may": [
+        "ler documentos das finanças",
+        "escrever rascunhos de emails para a Inês"
+      ],
+      "mayNot": [
+        "enviar nada sem a Inês",
+        "ler os chats de outras pessoas"
+      ]
+    },
+    "pages": [
+      {
+        "id": "delivery",
+        "title": "Prazos de entrega",
+        "body": "Os artigos em stock chegam em 3 a 5 dias úteis em Portugal continental. As peças feitas por encomenda demoram 4 a 6 semanas. As entregas nas ilhas demoram mais 5 dias úteis."
+      },
+      {
+        "id": "returns",
+        "title": "Devoluções de clientes",
+        "body": "Um cliente pode devolver um artigo em stock até 30 dias, se não foi usado e está na embalagem original. As peças feitas por encomenda não têm devolução. Os reembolsos são pagos até 5 dias úteis depois de o artigo voltar."
+      },
+      {
+        "id": "holidays",
+        "title": "Pedidos de férias",
+        "body": "As férias pedem-se com pelo menos duas semanas de antecedência, no calendário da equipa. Quem lidera a equipa aprova. Não podem estar de férias mais de duas pessoas da mesma equipa ao mesmo tempo."
+      },
+      {
+        "id": "expenses",
+        "title": "Despesas",
+        "body": "Os recibos entregam-se dentro do próprio mês. Qualquer despesa acima de 100 euros precisa da aprovação de quem lidera a equipa antes de ser feita."
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "q-delivery",
+        "label": "Quanto tempo demora a chegar uma mesa feita por encomenda?",
+        "text": "Quanto tempo demora a chegar uma mesa feita por encomenda?",
+        "prepared": {
+          "answer": "Uma peça feita por encomenda demora 4 a 6 semanas. As entregas nas ilhas demoram mais 5 dias úteis."
+        }
+      },
+      {
+        "id": "t-invoice",
+        "label": "Alguém pode enviar outra vez a fatura do showroom de Lisboa?",
+        "text": "Alguém pode enviar outra vez a fatura do showroom de Lisboa? O cliente diz que o PDF nunca chegou.",
+        "prepared": {
+          "title": "Enviar uma fatura outra vez",
+          "summary": "Um cliente diz que o PDF da fatura do showroom de Lisboa nunca chegou. É preciso enviá-lo outra vez."
+        }
+      },
+      {
+        "id": "q-private",
+        "label": "Que desconto combinámos com o hotel do Porto?",
+        "text": "Que desconto combinámos com o hotel do Porto?"
+      }
+    ],
     "role": "O orquestrador da empresa. Responde a partir de páginas aprovadas da empresa e passa o trabalho de um colega ao agente desse colega."
   }
 }

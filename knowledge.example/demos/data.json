@@ -153,5 +153,17 @@
       "ad_spend": 6940
     }
   ],
-  "_todo": "A made-up data demo for the made-up person. Copy this shape for your own."
+  "_todo": "A made-up data demo for the made-up person. Copy this shape for your own.",
+  "pt": {
+    "title": "Atlas, o agente de dados",
+    "intro": "Este é o Atlas, um agente de dados. Pergunte-lhe pelas vendas da Lanterna Books (inventada) por palavras suas. Ele mostra a resposta, a consulta que correu e as linhas de onde ela veio.",
+    "disclaimer": "Uma recriação que funciona. A Lanterna Books (inventada) e todos os números são inventados. O modelo só descreve uma consulta. É o código que a corre e escreve a resposta.",
+    "company": "Lanterna Books (inventada)",
+    "examples": [
+      "Quais foram as vendas por mercado?",
+      "Qual é o retorno do investimento em anúncios por mercado?",
+      "Mostre a receita mês a mês",
+      "Quantas encomendas em Espanha nos últimos 3 meses?"
+    ]
+  }
 }

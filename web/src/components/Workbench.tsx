@@ -121,10 +121,10 @@ async function loadAgents(config: Config): Promise<Agent[]> {
       const role = (name: string, fallback: string) => info.agents.find((a) => a.name === name)?.role || fallback;
       const found: Agent[] = [];
       if (info.researchCases.length) {
-        const name = info.researcherName || "Research agent";
+        const name = info.researcherName || tr("Research agent");
         found.push({ key: `${demo.id}:research`, demoId: demo.id, kind: "research", name, role: role(name, tr("Finds a company, researches it and scores it.")) });
       }
-      const name = info.senderName || "Outreach agent";
+      const name = info.senderName || tr("Outreach agent");
       found.push({ key: `${demo.id}:outreach`, demoId: demo.id, kind: "outreach", name, role: role(name, tr("Scores a lead and drafts the email.")), leads: info.cases.map((c) => ({ id: c.id, name: c.name })) });
       return found;
     }),
@@ -362,7 +362,7 @@ function Blocks({ blocks, shown, decision, busy, onDecide }: { blocks: Block[]; 
                   {b.rows.map(([label, value]) => (
                     <div key={label} className="grid gap-0.5 sm:contents">
                       <dt className="text-muted-foreground">{label}</dt>
-                      <dd className={cn("break-words", value === "not given" && "text-muted-foreground italic")}>{value}</dd>
+                      <dd className={cn("break-words", (value === "not given" || value === "sem indicação") && "text-muted-foreground italic")}>{value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -624,7 +624,7 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
                 {result.research.score && shown >= scoreAt(result.research) ? <Score run={result.research} /> : <Loading />}
                 {done && (
                   <>
-                    <Handover from={result.research.steps[0]?.agent ?? "Research agent"} to={result.outreach.steps.at(-1)?.agent ?? "Outreach agent"} />
+                    <Handover from={result.research.steps[0]?.agent ?? tr("Research agent")} to={result.outreach.steps.at(-1)?.agent ?? tr("Outreach agent")} />
                     <p className="text-sm text-muted-foreground">{tr("Its job ends here. It never drafts or sends. Open {agent} to watch what happens next.", { agent: result.outreach.steps.at(-1)?.agent ?? tr("the outreach agent") })}</p>
                   </>
                 )}
@@ -743,7 +743,7 @@ export function Workbench({ config, active, onActive }: Props) {
       <>
         <div className="grid justify-items-center gap-3 text-center">
           <h1 className="text-2xl tracking-[-0.03em] sm:text-3xl">{tr("Agents {name} built", { name: config.firstName })}</h1>
-          <p className="max-w-[52ch] text-sm text-muted-foreground">{tr("Pick one and watch it work.")} <span className="max-sm:hidden">{tr("The companies and numbers are made up, and nothing is sent.")}</span><span className="sm:hidden">{tr("All the data is made up.")}</span>{getLang() === "pt" && <> {tr("The demos themselves run in English.")}</>}</p>
+          <p className="max-w-[52ch] text-sm text-muted-foreground">{tr("Pick one and watch it work.")} <span className="max-sm:hidden">{tr("The companies and numbers are made up, and nothing is sent.")}</span><span className="sm:hidden">{tr("All the data is made up.")}</span></p>
         </div>
         {error && (
           <Alert variant="destructive">

@@ -295,6 +295,165 @@
     }
   ],
   "pt": {
-    "role": "Vê como uma equipa passa a semana e diz o que automatizar, com que ferramenta e o que medir."
+    "role": "Vê como uma equipa passa a semana e diz o que automatizar, com que ferramenta e o que medir.",
+    "title": "Uma auditoria de automação à semana de uma equipa",
+    "intro": "Este agente olha para a forma como uma equipa passa a semana e diz, processo a processo, o que construir: nada, um pequeno fluxo n8n, um script, um script com um passo de modelo, ou um agente. Depois diz o que contar todas as semanas para saber se resultou.",
+    "disclaimer": "Uma recriação que funciona. A Atlas Verde (inventada), as equipas, as horas e as ferramentas são inventadas. As regras são reais: primeiro código, um modelo só onde o trabalho precisa de raciocínio, e aprovação em tudo o que sai da empresa.",
+    "company": "Atlas Verde (inventada)",
+    "scenarios": [
+      {
+        "id": "a-sales",
+        "label": "Vendas: quatro coisas que a equipa faz todas as semanas",
+        "team": "a equipa de vendas",
+        "processes": [
+          {
+            "id": "s1",
+            "name": "Encontrar novas empresas para contactar",
+            "how": "Duas vezes por semana alguém exporta uma lista de uma base de dados de empresas paga para uma folha de cálculo e percorre-a linha a linha para escolher as que vale a pena contactar. A maioria fica de fora pelo tamanho, pelo país ou pelo setor."
+          },
+          {
+            "id": "s2",
+            "name": "Escrever o primeiro email a um lead",
+            "how": "Um vendedor lê o site da empresa e as notícias recentes, depois escreve um primeiro email pessoal e envia-o."
+          },
+          {
+            "id": "s3",
+            "name": "Registar as notas das chamadas no CRM",
+            "how": "Depois de cada chamada alguém copia o resumo do gravador de chamadas para o negócio certo no CRM."
+          },
+          {
+            "id": "s4",
+            "name": "Captura semanal do pipeline",
+            "how": "À sexta-feira alguém tira uma captura de ecrã do pipeline e publica-a no chat da equipa."
+          }
+        ],
+        "prepared": {
+          "items": [
+            {
+              "id": "s1",
+              "why": "Tamanho, país e setor são filtros simples. Só a lista curta que sobra precisa de ser lida.",
+              "metric": "Empresas qualificadas adicionadas ao CRM por semana"
+            },
+            {
+              "id": "s2",
+              "why": "Ler uma empresa e escrever a uma pessoa é juízo do princípio ao fim.",
+              "metric": "Reuniões marcadas a partir de primeiros emails por semana"
+            },
+            {
+              "id": "s3",
+              "why": "O resumo já existe. Só tem de ir para o negócio certo.",
+              "metric": "Chamadas com notas no CRM no próprio dia"
+            },
+            {
+              "id": "s4",
+              "why": "Uma publicação agendada de números que o CRM já tem.",
+              "metric": "Sextas-feiras em que o pipeline foi publicado"
+            }
+          ]
+        }
+      },
+      {
+        "id": "a-marketing",
+        "label": "Marketing: quatro coisas que a equipa faz todas as semanas",
+        "team": "a equipa de marketing",
+        "processes": [
+          {
+            "id": "m1",
+            "name": "Passar os leads do site para o CRM",
+            "how": "Quando alguém preenche o formulário no site, uma pessoa de marketing copia os dados para o CRM e inicia a sequência de boas-vindas."
+          },
+          {
+            "id": "m2",
+            "name": "Escrever um caso de estudo depois de cada projeto",
+            "how": "Quando um projeto acaba, uma pessoa de marketing lê as notas do projeto e o feedback do cliente, escreve um caso de estudo e publica-o no site."
+          },
+          {
+            "id": "m3",
+            "name": "Relatório das campanhas do fim de semana",
+            "how": "À segunda-feira alguém exporta números da plataforma de anúncios, da ferramenta de analytics e da loja, e junta-os numa folha de cálculo."
+          },
+          {
+            "id": "m4",
+            "name": "Escolher o assunto da newsletter",
+            "how": "Duas pessoas falam uns minutos e escolhem um de três assuntos."
+          }
+        ],
+        "prepared": {
+          "items": [
+            {
+              "id": "m1",
+              "why": "Os campos do formulário correspondem diretamente aos campos do CRM. Não há nada para ler nem para avaliar.",
+              "metric": "Minutos entre o formulário e o email de boas-vindas"
+            },
+            {
+              "id": "m2",
+              "why": "Escolher o que contou num projeto e contá-lo bem é trabalho de escrita.",
+              "metric": "Casos de estudo publicados por mês"
+            },
+            {
+              "id": "m3",
+              "why": "As mesmas três exportações e as mesmas somas todas as segundas-feiras.",
+              "metric": "Segundas-feiras em que o relatório estava pronto às nove"
+            },
+            {
+              "id": "m4",
+              "why": "Uma escolha rápida entre três linhas.",
+              "metric": "Taxa de abertura da newsletter"
+            }
+          ]
+        }
+      },
+      {
+        "id": "a-operations",
+        "label": "Operações: quatro coisas que a equipa faz todas as semanas",
+        "team": "a equipa de operações",
+        "processes": [
+          {
+            "id": "o1",
+            "name": "Conferir as faturas de fornecedores com as notas de encomenda",
+            "how": "Cada fatura de fornecedor chega em PDF por email. Alguém abre-a e compara-a com a nota de encomenda: valores, datas e as notas de entrega, que são texto livre."
+          },
+          {
+            "id": "o2",
+            "name": "Pedir aos clientes os documentos em falta",
+            "how": "Alguém vê que clientes ainda devem documentos e escreve um lembrete a cada um."
+          },
+          {
+            "id": "o3",
+            "name": "Números para o update aos investidores",
+            "how": "A receita, os novos clientes e a caixa são copiados da ferramenta de contabilidade para a folha de cálculo do update."
+          },
+          {
+            "id": "o4",
+            "name": "Mudar o nome dos ficheiros carregados",
+            "how": "Os ficheiros que os clientes carregam são renomeados à mão para o formato da casa."
+          }
+        ],
+        "prepared": {
+          "items": [
+            {
+              "id": "o1",
+              "why": "Valores e datas comparam-se em código. As notas de entrega são texto livre que tem de ser lido.",
+              "metric": "Faturas conferidas por semana, e divergências encontradas em cada cem"
+            },
+            {
+              "id": "o2",
+              "why": "A lista de quem deve o quê é uma consulta. Só a redação do lembrete precisa de um modelo.",
+              "metric": "Dias entre o pedido e os documentos completos"
+            },
+            {
+              "id": "o3",
+              "why": "Os mesmos três números passam de uma ferramenta para outra.",
+              "metric": "Updates enviados no dia previsto"
+            },
+            {
+              "id": "o4",
+              "why": "Uma regra fixa de nomes.",
+              "metric": "Ficheiros no formato da casa"
+            }
+          ]
+        }
+      }
+    ]
   }
 }

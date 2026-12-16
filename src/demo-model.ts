@@ -1,4 +1,5 @@
 import { settings } from "./config";
+import { routeNote } from "./demo-lang";
 import type { Demo, DemoDraft, DemoRun } from "./demo";
 import { addSpend, budgetLeft } from "./limits";
 import { claude, hasClaude } from "./providers";
@@ -134,13 +135,17 @@ export async function writeDraft(env: Env, deps: Deps, demo: Demo, run: DemoRun)
     `You write one outreach email for this offering: ${demo.offering ?? "the sender's service"}\n\n` +
     `Use only the facts you are given. Each has a source. Do not add facts, names, numbers, prices, links or email addresses. ` +
     `Plain words, short sentences, no buzzwords, no dashes. ${length}\n` +
-    `End the body after the last sentence. No sign-off, no name, no company name and no signature.`;
+    `End the body after the last sentence. No sign-off, no name, no company name and no signature.` +
+    (demo.lang === "pt" ? " Write the subject and the body in European Portuguese as written in Portugal, in the formal register and never with \"tu\". Keep product and company names in English. No dashes." : "");
   const user = `Company: ${run.case.name}\n\nFacts:\n${facts.join("\n")}\n\n${run.research?.length && tier === "strong" ? `Research notes:\n${run.research.map((r) => `- ${r}`).join("\n")}` : ""}`;
 
   const { value, route } = await callJson<{ subject: string; body: string }>(env, deps, tier, { system, user, schema: DRAFT_SCHEMA });
   const usable = value && typeof value.subject === "string" && typeof value.body === "string" && value.body.length > 40 && value.body.length < 2000 && !/@|https?:\/\/|www\./i.test(`${value.subject} ${value.body}`);
   if (!usable) {
-    if (value) route.note += " Its draft contained an address or a link, so the prepared version is shown.";
+    if (value) {
+      if (demo.lang === "pt") route.note = `${routeNote(route, "pt")} O rascunho tinha um endereço ou um link, por isso é mostrada a versão preparada.`;
+      else route.note += " Its draft contained an address or a link, so the prepared version is shown.";
+    }
     return { draft: prepared, route };
   }
   return { draft: { to: prepared.to, subject: value.subject.slice(0, 200), body: value.body }, route };

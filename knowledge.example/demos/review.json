@@ -90,6 +90,63 @@
     }
   ],
   "pt": {
+    "title": "Construtor e revisor",
+    "intro": "Um agente constrói um pequeno trabalho. Outro, separado, revê-o com uma lista fixa, sem saber nada sobre como foi feito, e devolve correções. O trabalho só está concluído quando a revisão passa.",
+    "disclaimer": "Uma recriação que funciona. As tarefas são inventadas.",
+    "company": "uma app inventada",
+    "builder": "Construtor",
+    "reviewer": "Revisor",
+    "checklist": [
+      "No máximo 25 palavras",
+      "Sem pontos de exclamação, e sem 'por favor', 'desculpe' ou 'desculpa'",
+      "Diz o que a pessoa deve fazer a seguir",
+      "Não culpa a pessoa",
+      "Sem códigos técnicos nem jargão"
+    ],
+    "scenarios": [
+      {
+        "id": "t-upload",
+        "label": "A mensagem para uma fotografia grande demais para carregar",
+        "brief": "Escrever a mensagem que uma pessoa vê na app quando o carregamento da fotografia falha porque o ficheiro tem mais de 10 MB.",
+        "prepared": {
+          "first": "O carregamento falhou! Erro 413: payload demasiado grande. O ficheiro excede o tamanho máximo permitido.",
+          "verdict": [
+            {},
+            {
+              "note": "Retirar o ponto de exclamação."
+            },
+            {
+              "note": "Dizer o que fazer a seguir: escolher uma fotografia mais pequena."
+            },
+            {},
+            {
+              "note": "Retirar 'Erro 413' e 'payload'."
+            }
+          ],
+          "fixed": "Esta fotografia passa o limite de 10 MB. Escolha uma fotografia mais pequena, ou reduza o tamanho, e tente outra vez."
+        }
+      },
+      {
+        "id": "t-empty",
+        "label": "O estado vazio de uma lista de tarefas",
+        "brief": "Escrever o texto que uma pessoa vê na app quando a lista de tarefas ainda não tem nenhuma tarefa.",
+        "prepared": {
+          "first": "Não tem tarefas. Ainda não acrescentou nada à lista.",
+          "verdict": [
+            {},
+            {},
+            {
+              "note": "Dizer como acrescentar a primeira tarefa."
+            },
+            {
+              "note": "'Ainda não acrescentou nada' soa a culpa."
+            },
+            {}
+          ],
+          "fixed": "Ainda não há nada aqui. Toque no botão mais para acrescentar a primeira tarefa."
+        }
+      }
+    ],
     "role": "Um agente constrói. Outro agente revê com uma lista fixa antes de o trabalho chegar a uma pessoa."
   }
 }

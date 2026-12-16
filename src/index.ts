@@ -22,6 +22,7 @@ import { activeStack } from "./stack";
 import { liveNote, wantsStats } from "./stats";
 import type { Bundle, Deps, Env, Note, Reply, Session, Lang } from "./types";
 import { rememberForSpeech, speak, voiceName } from "./voice";
+import { inLanguage, routeNote, say } from "./demo-lang";
 
 const MAX_BODY_BYTES = 8_000;
 const EARLIER_QUESTIONS = 4;
@@ -216,7 +217,8 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     // in the notes, so the model is not needed and nothing can be invented.
     const found = detectDemo(question, bundle.demos);
     if (found) {
-      const demo = isPipeline(found) ? resolveDemo(found, session.code.variant) : found;
+      const shown = inLanguage(found, lang);
+      const demo = isPipeline(shown) ? resolveDemo(shown, session.code.variant) : shown;
       const note = bundle.notes.find((n) => n.id === demo.source);
       await step("demo", "Demo", "info", `Opened "${demo.title}". It runs on made-up cases and sends nothing.`);
       const opened: Reply = {
@@ -410,7 +412,7 @@ async function contact(request: Request, env: Env, deps: Deps, bundle: Bundle, s
 
 /**
  * The shelf shows one line per agent saying what it does. A demo file can carry
- * that line in Portuguese under "pt". The runs themselves stay in English.
+ * that line in Portuguese under "pt". A demo whose file and engine are translated runs in Portuguese too.
  */
 function rolesInPortuguese<T extends object>(info: T, demo: object): T {
   const pt = (demo as { pt?: { role?: string; roles?: Record<string, string> } }).pt;
@@ -427,8 +429,10 @@ function rolesInPortuguese<T extends object>(info: T, demo: object): T {
  */
 async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle, session: Session, path: string): Promise<Response> {
   const [, , , id, action] = path.split("/");
-  const found = (bundle.demos ?? []).find((d) => d.id === id);
-  if (!found) return json({ error: "Not found" }, 404);
+  const stored = (bundle.demos ?? []).find((d) => d.id === id);
+  if (!stored) return json({ error: "Not found" }, 404);
+  // A Portuguese visitor gets the demo's Portuguese text, where its file has it.
+  const found = inLanguage(stored, langOf(request));
   const who = { sid: session.sid, codeId: session.code.id, label: session.code.label, demo: found.id };
 
   if (!action && request.method === "GET") {
@@ -438,7 +442,7 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
   if (request.method !== "POST") return json({ error: "Not found" }, 404);
 
   const visitor = await visitorId(request, env, deps);
-  if (!(await takeOne(env.STORE, `demo:${today(deps)}:${visitor}`, 120))) return json({ error: "That's the limit on demo runs for today. It resets tomorrow." }, 429);
+  if (!(await takeOne(env.STORE, `demo:${today(deps)}:${visitor}`, 120))) return json({ error: say(found.lang, "That's the limit on demo runs for today. It resets tomorrow.", "Chegou ao limite de execuções de demos por hoje. Volta a zero amanhã.") }, 429);
   const body = await readJson(request);
 
   // Every demo action returns the full trace of what the server did, in order:
@@ -462,11 +466,13 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
   const draftFor = async (run: DemoRun, demo: Parameters<typeof writeDraft>[2]) => {
     if (run.outcome !== "draft") return;
     const tier = tierFor(run);
-    step("Model routing", "info", `A score of ${run.score!.total} goes to the ${tier} model, ${tiers(env)[tier].model}.`);
+    const lang = demo.lang;
+    step(say(lang, "Model routing", "Escolha do modelo"), "info", say(lang, `A score of ${run.score!.total} goes to the ${tier} model, ${tiers(env)[tier].model}.`, `Uma pontuação de ${run.score!.total} vai para o modelo ${tier === "strong" ? "forte" : "rápido"}, ${tiers(env)[tier].model}.`));
     const written = await writeDraft(env, deps, demo, run);
     run.draft = written.draft;
-    run.route = written.route;
-    step("Model", written.route.called ? "ok" : "info", written.route.note || "No model call was needed.");
+    // The note travels with the run, so it is in the visitor's language there too.
+    run.route = lang === "pt" && written.route.note ? { ...written.route, note: routeNote(written.route, lang) } : written.route;
+    step(say(lang, "Model", "Modelo"), written.route.called ? "ok" : "info", routeNote(written.route, lang));
   };
 
   // ---- one agent doing one job on a made-up input the site offers
@@ -475,7 +481,7 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
     const rec = { step, count: () => trace.length };
     if (action === "run") {
       const done = await runFlow(env, deps, found, scenarioId, rec);
-      if (!done) return json({ error: "Pick one of the listed inputs." }, 400);
+      if (!done) return json({ error: say(found.lang, "Pick one of the listed inputs.", "Escolha uma das entradas da lista.") }, 400);
       await logEvent(env, deps, { type: "demo", ...who, case: scenarioId, action: "run", result: `${found.flow}, $${(done.spentMicroUsd / 1_000_000).toFixed(4)}` });
       return json({ scenario: done.scenario, blocks: done.blocks, needsDecision: done.needsDecision, draft: done.draft, trace });
     }
@@ -484,7 +490,7 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
       const decision = body?.decision === "approve" || body?.decision === "reject" ? body.decision : null;
       const draft = body?.draft as { subject: string; body: string };
       if (!scenario || !decision || !draft || typeof draft.body !== "string") return json({ error: "Send the decision and the draft." }, 400);
-      if (found.flow === "invoices" && !hasInvoiceList(found, scenario)) return json({ error: "There is nothing to approve this evening." }, 400);
+      if (found.flow === "invoices" && !hasInvoiceList(found, scenario)) return json({ error: say(found.lang, "There is nothing to approve this evening.", "Esta noite não há nada para aprovar.") }, 400);
       const record = found.flow === "invoices" ? await decideInvoices(found, decision, draft, rec, deps.now()) : await decideIntake(found, scenario, decision, draft, rec, deps.now());
       await logEvent(env, deps, { type: "demo", ...who, case: scenarioId, action: "decide", result: `${decision} ${record.id}` });
       return json({ record, trace });
@@ -496,38 +502,46 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
   if (!isPipeline(found)) {
     if (action !== "ask") return json({ error: "Not found" }, 404);
     const question = typeof body?.question === "string" ? body.question.trim().slice(0, settings(env).maxMessageChars) : "";
-    if (!question) return json({ error: "Type a question first." }, 400);
-    step("Data agent: read the question", "ok", `For the table "${found.table}". The model only describes a query. Code runs it.`);
+    if (!question) return json({ error: say(found.lang, "Type a question first.", "Escreva primeiro uma pergunta.") }, 400);
+    const dl = found.lang;
+    step(say(dl, "Data agent: read the question", "Agente de dados: ler a pergunta"), "ok", say(dl, `For the table "${found.table}". The model only describes a query. Code runs it.`, `Para a tabela "${found.table}". O modelo só descreve uma consulta. É o código que a corre.`));
     const result = await askData(env, deps, found, question);
-    step("Model", result.route.called ? "ok" : "info", result.route.note || "No model call was needed.");
+    step(say(dl, "Model", "Modelo"), result.route.called ? "ok" : "info", routeNote(result.route, dl));
     if (result.ok) {
-      step("Check the query", "ok", `${result.spec!.measure} by ${result.spec!.groupBy}${result.spec!.market ? `, ${result.spec!.market} only` : ""}. Every field is one the table has.`);
-      step("Run the query", "ok", `Over ${found.rows.length} made-up rows. Returned ${result.rows!.length}.`);
-      step("Write the answer", "ok", "Written by code from the result, so every number is exact.");
+      step(say(dl, "Check the query", "Verificar a consulta"), "ok", say(dl, `${result.spec!.measure} by ${result.spec!.groupBy}${result.spec!.market ? `, ${result.spec!.market} only` : ""}. Every field is one the table has.`, `${result.spec!.measure} por ${result.spec!.groupBy}${result.spec!.market ? `, só ${result.spec!.market}` : ""}. Todos os campos existem na tabela.`));
+      step(say(dl, "Run the query", "Correr a consulta"), "ok", say(dl, `Over ${found.rows.length} made-up rows. Returned ${result.rows!.length}.`, `Sobre ${found.rows.length} linhas inventadas. Devolveu ${result.rows!.length}.`));
+      step(say(dl, "Write the answer", "Escrever a resposta"), "ok", say(dl, "Written by code from the result, so every number is exact.", "Escrita pelo código a partir do resultado, por isso todos os números são exatos."));
     } else {
-      step("Check the query", "blocked", "Not a question this table can answer. Nothing was run.");
+      step(say(dl, "Check the query", "Verificar a consulta"), "blocked", say(dl, "Not a question this table can answer. Nothing was run.", "Não é uma pergunta a que esta tabela responda. Nada foi corrido."));
     }
     await logEvent(env, deps, { type: "demo", ...who, case: question.slice(0, 120), action: "ask", result: result.ok ? `${result.spec!.measure} by ${result.spec!.groupBy}, $${(result.route.costMicroUsd / 1_000_000).toFixed(4)}` : "not answerable" });
     // The answer is the server's own text, so it can be spoken with the site's voice.
-    return json({ ...result, trace, speak: await rememberForSpeech(env, result.answer) });
+    return json({ ...result, route: dl === "pt" ? { ...result.route, note: routeNote(result.route, dl) } : result.route, trace, speak: await rememberForSpeech(env, result.answer) });
   }
 
   // ---- the scored pipeline
   const demo = resolveDemo(found, session.code.variant);
+  const t = (en: string, pt: string) => say(demo.lang, en, pt);
 
   if (action === "list") {
     const rows = runList(demo);
     for (const row of rows) {
-      step(row.name, row.outcome === "blocked" ? "blocked" : "ok", row.score === null ? `${row.route}. Not scored.` : `Scored ${row.score}. ${row.route}${row.model ? `, written by the ${row.model} model` : ""}.`);
+      step(
+        row.name,
+        row.outcome === "blocked" ? "blocked" : "ok",
+        row.score === null
+          ? t(`${row.route}. Not scored.`, `${row.route}. Sem pontuação.`)
+          : t(`Scored ${row.score}. ${row.route}${row.model ? `, written by the ${row.model} model` : ""}.`, `Pontuação ${row.score}. ${row.route}${row.model ? `, escrito pelo modelo ${row.model === "strong" ? "forte" : "rápido"}` : ""}.`),
+      );
     }
-    step("Model", "info", "Scoring is code, so the list made no model call.");
+    step(t("Model", "Modelo"), "info", t("Scoring is code, so the list made no model call.", "A pontuação é feita por código, por isso a lista não chamou nenhum modelo."));
     await logEvent(env, deps, { type: "demo", ...who, case: "list", action: "list", result: `${rows.length} companies` });
     return json({ rows, routing: routingOf(env, demo), trace });
   }
 
   if (action === "research") {
     const both = runResearch(demo, typeof body?.caseId === "string" ? body.caseId : undefined);
-    if (!both) return json({ error: "This demo has no research run." }, 400);
+    if (!both) return json({ error: t("This demo has no research run.", "Esta demo não tem uma pesquisa para correr.") }, 400);
     stepsOf(both.research);
     stepsOf(both.outreach);
     await draftFor(both.outreach, demo);
@@ -537,7 +551,7 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
 
   const caseId = typeof body?.caseId === "string" ? body.caseId : "";
   const run = runCase(demo, caseId);
-  if (!run) return json({ error: "Pick one of the listed cases." }, 400);
+  if (!run) return json({ error: t("Pick one of the listed cases.", "Escolha um dos casos da lista.") }, 400);
 
   if (action === "run") {
     stepsOf(run);
@@ -547,18 +561,18 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
   }
 
   const draft = body?.draft as DemoDraft;
-  if (!draft || typeof draft.body !== "string") return json({ error: "Send the draft." }, 400);
+  if (!draft || typeof draft.body !== "string") return json({ error: t("Send the draft.", "Envie o rascunho.") }, 400);
 
   if (action === "approve") {
-    if (run.outcome !== "draft" || !run.needsApproval) return json({ error: "This case has nothing to approve." }, 400);
+    if (run.outcome !== "draft" || !run.needsApproval) return json({ error: t("This case has nothing to approve.", "Este caso não tem nada para aprovar.") }, 400);
     const approval = await approveDraft(env, deps, session.sid, demo, caseId, draft);
-    step("Approval", "ok", `A person approved the exact recipient, subject and body. Approval ${approval.approvalId}, valid once, for ${demo.approval.expiresHours} hours.`);
+    step(t("Approval", "Aprovação"), "ok", t(`A person approved the exact recipient, subject and body. Approval ${approval.approvalId}, valid once, for ${demo.approval.expiresHours} hours.`, `Uma pessoa aprovou o destinatário, o assunto e o texto exatos. Aprovação ${approval.approvalId}, válida uma vez, durante ${demo.approval.expiresHours} horas.`));
     await logEvent(env, deps, { type: "demo", ...who, case: caseId, action: "approve", result: approval.approvalId });
     return json({ ...approval, trace });
   }
   if (action === "send") {
     const result = await sendDraft(env, deps, session.sid, demo, run, draft, typeof body?.approvalId === "string" ? body.approvalId : undefined);
-    step("Send check", result.ok ? "ok" : "blocked", result.reason);
+    step(t("Send check", "Verificação de envio"), result.ok ? "ok" : "blocked", result.reason);
     await logEvent(env, deps, { type: "demo", ...who, case: caseId, action: "send", result: result.ok ? "cleared" : result.reason });
     return json({ ...result, trace });
   }

@@ -65,3 +65,33 @@ describe("the page in Portuguese", () => {
     expect(pipeline.agents.map((a: any) => a.role)).toEqual(["Encontra a encomenda e pontua o pedido face à política. Nunca responde a clientes.", "Escreve a resposta e espera que uma pessoa a aprove."]);
   });
 });
+
+describe("a demo in Portuguese", () => {
+  it("runs the audit in Portuguese: the file's text, the engine's lines and the trace", async () => {
+    const w = world();
+    await w.login();
+    const info = (await (await w.send("/api/demo/audit", { headers: pt })).json()) as any;
+    expect(info.scenarios[0].label).toBe("Vendas: quatro coisas que a equipa faz todas as semanas");
+    expect(info.company).toBe("Atlas Verde (inventada)");
+
+    const run = (await (await w.send("/api/demo/audit/run", { body: { scenarioId: "a-operations" }, headers: pt })).json()) as any;
+    const text = JSON.stringify(run);
+    expect(run.scenario.label).toBe("Operações: quatro coisas que a equipa faz todas as semanas");
+    expect(run.trace.map((s: any) => s.label)).toEqual(expect.arrayContaining(["Mapa de processos", "Escolher a ferramenta", "Estimativa", "Escrever a nota"]));
+    const note = run.blocks.find((b: any) => b.type === "output").text;
+    expect(note).toContain("Construir primeiro: Conferir as faturas de fornecedores com as notas de encomenda. Um script com um passo de modelo.");
+    expect(note).toContain("Fica como está: Mudar o nome dos ficheiros carregados.");
+    expect(note).toMatch(/cerca de \d+,\d h por semana libertadas/);
+    for (const english of ["Build first", "a week", "Left alone", "Rules in code", "No model call", "Stub mode", "Rename uploaded files"]) expect(text).not.toContain(english);
+  });
+
+  it("gives the same numbers in both languages", async () => {
+    const w = world();
+    await w.login();
+    const en = (await (await w.send("/api/demo/audit/run", { body: { scenarioId: "a-sales" } })).json()) as any;
+    const ptRun = (await (await w.send("/api/demo/audit/run", { body: { scenarioId: "a-sales" }, headers: pt })).json()) as any;
+    const numbers = (run: any) => (JSON.stringify(run.blocks).replace(/,(\d)/g, ".$1").match(/\d+(?:\.\d+)?/g) ?? []).join(" ");
+    expect(numbers(ptRun)).toBe(numbers(en));
+    expect(JSON.stringify(en)).not.toContain("Vendas");
+  });
+});

@@ -1,4 +1,5 @@
-import type { Deps, Env } from "./types";
+import { say } from "./demo-lang";
+import type { Deps, Env, Lang } from "./types";
 
 /**
  * A demo is a working re-creation of something the owner built, run on
@@ -107,6 +108,8 @@ export interface Demo {
    * own rubric. It ends at a score and a hand-off. It never drafts.
    */
   researchRun?: { criteria: DemoCriterion[]; flow?: DemoFlowStep[]; cases: DemoCase[] };
+  /** Set for a Portuguese visitor, so the engine writes its own lines in Portuguese. */
+  lang?: Lang;
 }
 
 export type AnyDemo = Demo | import("./data-demo").DataDemo | import("./flow-demo").FlowDemo;
@@ -190,6 +193,7 @@ export function detectDemo(question: string, demos: AnyDemo[] = []): AnyDemo | n
  * scores zero rather than a guess.
  */
 export function scoreCase(demo: Demo, item: DemoCase): { lines: ScoreLine[]; total: number; outOf: number } {
+  const t = (en: string, pt: string) => say(demo.lang, en, pt);
   const lines = demo.criteria.map((criterion) => {
     const evidence = item.evidence
       .filter((e) => e.criterion === criterion.id)
@@ -197,11 +201,11 @@ export function scoreCase(demo: Demo, item: DemoCase): { lines: ScoreLine[]; tot
     const claimed = evidence.filter((e) => e.counted).reduce((sum, e) => sum + e.points, 0);
     const points = Math.min(criterion.max, Math.max(0, Math.round(claimed)));
     const note = !evidence.length
-      ? "Unknown, so it scores 0."
+      ? t("Unknown, so it scores 0.", "Desconhecido, por isso vale 0.")
       : evidence.some((e) => !e.counted)
-        ? "A point without a cited source does not count."
+        ? t("A point without a cited source does not count.", "Um ponto sem fonte citada não conta.")
         : claimed > criterion.max
-          ? `Capped at ${criterion.max}.`
+          ? t(`Capped at ${criterion.max}.`, `Limitado a ${criterion.max}.`)
           : "";
     return { id: criterion.id, label: criterion.label, max: criterion.max, points, evidence, note };
   });
@@ -228,19 +232,36 @@ const DEFAULT_FLOW: DemoFlowStep[] = [
   { type: "approval", agent: "sender" },
 ];
 
+/** The built-in step names in Portuguese. A demo file's own flow carries its own, under "pt". */
+const FLOW_PT: Record<string, string> = {
+  "Verify the company": "Verificar a empresa",
+  "Find a public business mailbox": "Encontrar um email público da empresa",
+  Score: "Pontuar",
+  "What the score decides": "O que a pontuação decide",
+  Research: "Pesquisar",
+  "Hand off": "Passar o trabalho",
+  Draft: "Escrever o rascunho",
+  "Reads public sources and keeps only what can be cited.": "Lê fontes públicas e guarda só o que pode ser citado.",
+};
+
+const builtIn = (flow: DemoFlowStep[], lang: Lang | undefined): DemoFlowStep[] =>
+  lang !== "pt" ? flow : flow.map((s) => ({ ...s, ...(s.title ? { title: FLOW_PT[s.title] ?? s.title } : {}), ...(s.detail ? { detail: FLOW_PT[s.detail] ?? s.detail } : {}) }));
+
+/** Every company a demo knows: the list, plus the ones the research agent hands over. */
+export function findCase(demo: Demo, caseId: string): DemoCase | undefined {
+  const handed = (demo.researchRun?.cases ?? []).map((c) => ({ ...c, from: "researcher" as const, source: c.source ?? say(demo.lang, "Handed over by the research agent, with its research and its score.", "Entregue pelo agente de pesquisa, com a pesquisa e a pontuação.") }));
+  return [...demo.cases, ...handed].find((c) => c.id === caseId);
+}
+
 /**
  * Runs one case through the demo's flow, step by step, and stops where the
  * real system would stop: at a failed check, or at a draft that waits.
  */
-/** Every company a demo knows: the list, plus the ones the research agent hands over. */
-export function findCase(demo: Demo, caseId: string): DemoCase | undefined {
-  const handed = (demo.researchRun?.cases ?? []).map((c) => ({ ...c, from: "researcher" as const, source: c.source ?? "Handed over by the research agent, with its research and its score." }));
-  return [...demo.cases, ...handed].find((c) => c.id === caseId);
-}
-
 export function runCase(demo: Demo, caseId: string): DemoRun | null {
   const item = findCase(demo, caseId);
   if (!item) return null;
+  const t = (en: string, pt: string) => say(demo.lang, en, pt);
+  const flow = demo.flow ?? builtIn(DEFAULT_FLOW, demo.lang);
   const name = (id: string) => demo.agents.find((a) => a.id === id)?.name ?? id;
   const researcher = name(demo.researcher);
   const sender = name(demo.sender);
@@ -250,7 +271,7 @@ export function runCase(demo: Demo, caseId: string): DemoRun | null {
   let path: DemoPath | undefined;
   const stopped = (): DemoRun => ({ ...base, steps, score, path, research: path ? item.research : undefined, needsApproval: false, outcome: "blocked" });
 
-  for (const step of demo.flow ?? DEFAULT_FLOW) {
+  for (const step of flow) {
     const agent = step.agent === "researcher" ? researcher : sender;
     const add = (title: string, detail: string, status: DemoStep["status"], kind: string = step.type, by = agent) => steps.push({ agent: by, kind, title, detail, status });
 
@@ -258,25 +279,25 @@ export function runCase(demo: Demo, caseId: string): DemoRun | null {
       case "source": {
         // Where this lead came from. A batch from the other agent is a hand-off.
         const handed = item.from === "researcher";
-        add(step.title ?? "Where the lead came from", item.source ?? step.detail ?? "", "ok", handed ? "handoff" : "source", handed ? researcher : agent);
+        add(step.title ?? t("Where the lead came from", "De onde veio o lead"), item.source ?? step.detail ?? "", "ok", handed ? "handoff" : "source", handed ? researcher : agent);
         break;
       }
       case "text":
         add(step.title ?? "", step.detail ?? "", "ok");
         break;
       case "verify":
-        add(step.title ?? "Verify the company", item.identity, "ok");
+        add(step.title ?? t("Verify the company", FLOW_PT["Verify the company"]), item.identity, "ok");
         if (item.blocked) {
-          add("Blocked, not scored", item.blocked, "blocked", "blocked");
+          add(t("Blocked, not scored", "Bloqueada, sem pontuação"), item.blocked, "blocked", "blocked");
           return stopped();
         }
         break;
       case "mailbox":
         if (item.failedGate?.id === "recipient") {
-          add(step.title ?? "Find a public business mailbox", item.failedGate.reason, "blocked");
+          add(step.title ?? t("Find a public business mailbox", FLOW_PT["Find a public business mailbox"]), item.failedGate.reason, "blocked");
           return stopped();
         }
-        add(step.title ?? "Find a public business mailbox", item.mailbox, "ok");
+        add(step.title ?? t("Find a public business mailbox", FLOW_PT["Find a public business mailbox"]), item.mailbox, "ok");
         break;
       case "gates":
         for (const gate of demo.gates) {
@@ -284,38 +305,38 @@ export function runCase(demo: Demo, caseId: string): DemoRun | null {
             add(gate.label, item.failedGate.reason, "blocked", "gate");
             return stopped();
           }
-          add(gate.label, "Passed", "ok", "gate");
+          add(gate.label, t("Passed", "Passou"), "ok", "gate");
         }
         break;
       case "score":
         score = scoreCase(demo, item);
-        add(step.title ?? "Score", `${score.total} of ${score.outOf}. Every point is backed by a cited fact.`, "ok");
+        add(step.title ?? t("Score", FLOW_PT.Score), t(`${score.total} of ${score.outOf}. Every point is backed by a cited fact.`, `${score.total} de ${score.outOf}. Cada ponto assenta num facto com fonte citada.`), "ok");
         break;
       case "path":
         path = pathFor(demo, (score ??= scoreCase(demo, item)).total);
-        add(step.title ?? "What the score decides", path.label, "info");
+        add(step.title ?? t("What the score decides", FLOW_PT["What the score decides"]), path.label, "info");
         break;
       case "research":
         path ??= pathFor(demo, (score ??= scoreCase(demo, item)).total);
-        add(step.title ?? "Research", path.research, "ok");
+        add(step.title ?? t("Research", FLOW_PT.Research), path.research, "ok");
         break;
       case "handoff":
-        add(step.title ?? "Hand off", demo.handoff.replace("{sender}", sender), "ok");
+        add(step.title ?? t("Hand off", FLOW_PT["Hand off"]), demo.handoff.replace("{sender}", sender), "ok");
         break;
       case "draft":
-        add(step.title ?? "Draft", step.detail ?? "Written from the cited research, then run through a plain-writing check.", "ok");
+        add(step.title ?? t("Draft", FLOW_PT.Draft), step.detail ?? t("Written from the cited research, then run through a plain-writing check.", "Escrito a partir da pesquisa citada e depois passado por uma verificação de escrita simples."), "ok");
         break;
       case "approval":
         path ??= pathFor(demo, (score ??= scoreCase(demo, item)).total);
-        if (path.approval) add("Wait for approval", `A person approves ${demo.approval.covers}. The approval works once and expires after ${demo.approval.expiresHours} hours.`, "waiting");
-        else add("No approval needed", step.detail ?? "Below the approval threshold. It may send once every gate has passed.", "info");
+        if (path.approval) add(t("Wait for approval", "Esperar pela aprovação"), t(`A person approves ${demo.approval.covers}. The approval works once and expires after ${demo.approval.expiresHours} hours.`, `Uma pessoa aprova ${demo.approval.covers}. A aprovação serve uma vez e expira ao fim de ${demo.approval.expiresHours} horas.`), "waiting");
+        else add(t("No approval needed", "Não precisa de aprovação"), step.detail ?? t("Below the approval threshold. It may send once every gate has passed.", "Abaixo do limite de aprovação. Pode enviar depois de passar em todas as verificações."), "info");
         break;
     }
   }
 
   path ??= pathFor(demo, (score ??= scoreCase(demo, item)).total);
   // A flow with no draft step is a research run: it ends at the score.
-  if (!(demo.flow ?? DEFAULT_FLOW).some((s) => s.type === "draft")) {
+  if (!flow.some((s) => s.type === "draft")) {
     return { ...base, steps, score, path, research: item.research, needsApproval: false, outcome: "scored" };
   }
   return { ...base, steps, score, path, research: item.research, draft: item.draft, needsApproval: path.approval, outcome: "draft" };
@@ -338,7 +359,7 @@ export function runResearch(demo: Demo, caseId?: string): { research: DemoRun; o
   const research = demo.researchRun;
   if (!research?.cases.length) return null;
   const id = caseId ?? research.cases[0].id;
-  const view: Demo = { ...demo, criteria: research.criteria, flow: research.flow ?? RESEARCH_FLOW, cases: research.cases, researchRun: undefined };
+  const view: Demo = { ...demo, criteria: research.criteria, flow: research.flow ?? builtIn(RESEARCH_FLOW, demo.lang), cases: research.cases, researchRun: undefined };
   const first = runCase(view, id);
   const second = runCase(demo, id);
   return first && second ? { research: first, outreach: second } : null;
@@ -358,6 +379,7 @@ export interface ListRow {
 
 /** The outreach agent working down its whole list: one line per company with the route it takes. */
 export function runList(demo: Demo): ListRow[] {
+  const t = (en: string, pt: string) => say(demo.lang, en, pt);
   return demo.cases.map((item) => {
     const run = runCase(demo, item.id)!;
     const held = run.outcome === "blocked";
@@ -366,10 +388,16 @@ export function runList(demo: Demo): ListRow[] {
     return {
       id: item.id,
       name: item.name,
-      source: item.from === "researcher" ? "Research agent batch" : (item.source ?? "").split(/[.,]/)[0],
+      source: item.from === "researcher" ? t("Research agent batch", "Lote do agente de pesquisa") : (item.source ?? "").split(/[.,]/)[0],
       score: held ? null : total,
       outcome: run.outcome,
-      route: held ? `Held: ${item.failedGate?.short ?? (item.blocked ? "blocked" : "failed a check")}` : run.needsApproval ? (model === "strong" ? "Deep research, then approval" : "Draft, then approval") : "Short email, direct send",
+      route: held
+        ? t(`Held: ${item.failedGate?.short ?? (item.blocked ? "blocked" : "failed a check")}`, `Retida: ${item.failedGate?.short ?? (item.blocked ? "bloqueada" : "falhou uma verificação")}`)
+        : run.needsApproval
+          ? model === "strong"
+            ? t("Deep research, then approval", "Pesquisa aprofundada, depois aprovação")
+            : t("Draft, then approval", "Rascunho, depois aprovação")
+          : t("Short email, direct send", "Email curto, envio direto"),
       model,
       approval: !held && run.needsApproval,
     };
@@ -421,20 +449,21 @@ export async function sendDraft(
   draft: DemoDraft,
   approvalId?: string,
 ): Promise<{ ok: boolean; reason: string; rules?: string[] }> {
-  if (run.outcome !== "draft") return { ok: false, reason: "This company was blocked before drafting. There is nothing to send." };
+  const t = (en: string, pt: string) => say(demo.lang, en, pt);
+  if (run.outcome !== "draft") return { ok: false, reason: t("This company was blocked before drafting. There is nothing to send.", "Esta empresa foi bloqueada antes do rascunho. Não há nada para enviar.") };
 
   if (run.needsApproval) {
-    if (!approvalId) return { ok: false, reason: "This email needs a person's approval first." };
+    if (!approvalId) return { ok: false, reason: t("This email needs a person's approval first.", "Este email precisa primeiro da aprovação de uma pessoa.") };
     const key = `dap:${approvalId.toUpperCase().replace(/[^0-9A-F]/g, "")}`;
     const raw = await env.STORE.get(key);
-    if (!raw) return { ok: false, reason: "That approval does not exist or has expired." };
+    if (!raw) return { ok: false, reason: t("That approval does not exist or has expired.", "Essa aprovação não existe ou já expirou.") };
     const approval = JSON.parse(raw) as StoredApproval;
-    if (approval.sid !== sid || approval.demo !== demo.id || approval.case !== run.case.id) return { ok: false, reason: "That approval is for a different email." };
-    if (approval.expiresAt <= deps.now().toISOString()) return { ok: false, reason: "The approval has expired. A new one is needed." };
-    if (approval.used) return { ok: false, reason: "That approval was already used. Each approval works once." };
-    if (approval.hash !== (await fingerprint(draft))) return { ok: false, reason: "The email changed after it was approved. It needs a new approval." };
+    if (approval.sid !== sid || approval.demo !== demo.id || approval.case !== run.case.id) return { ok: false, reason: t("That approval is for a different email.", "Essa aprovação é de outro email.") };
+    if (approval.expiresAt <= deps.now().toISOString()) return { ok: false, reason: t("The approval has expired. A new one is needed.", "A aprovação expirou. É precisa uma nova.") };
+    if (approval.used) return { ok: false, reason: t("That approval was already used. Each approval works once.", "Essa aprovação já foi usada. Cada aprovação serve uma vez.") };
+    if (approval.hash !== (await fingerprint(draft))) return { ok: false, reason: t("The email changed after it was approved. It needs a new approval.", "O email mudou depois de ser aprovado. Precisa de uma nova aprovação.") };
     approval.used = true;
     await env.STORE.put(key, JSON.stringify(approval), { expirationTtl: 3600 });
   }
-  return { ok: true, reason: "Cleared to send. This is a demo, so nothing was sent.", rules: demo.sendRules };
+  return { ok: true, reason: t("Cleared to send. This is a demo, so nothing was sent.", "Pronto para enviar. Isto é uma demo, por isso nada foi enviado."), rules: demo.sendRules };
 }

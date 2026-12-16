@@ -89,6 +89,75 @@
     }
   ],
   "pt": {
+    "title": "Um agente de cliente, com o ponto de aprovação",
+    "intro": "É assim que um agente trabalha para um cliente. Chega um email, o agente retira os dados, regista-os com a ferramenta do próprio cliente e escreve o rascunho de uma resposta. Depois pára, e só a aprovação de uma pessoa envia alguma coisa.",
+    "disclaimer": "Uma recriação que funciona. A Oficina Norte (inventada), os remetentes e os emails são todos inventados, e nada é enviado.",
+    "company": "Oficina Norte (inventada)",
+    "tool": {
+      "name": "registo de trabalhos",
+      "workspace": "O workspace da Oficina Norte (inventada)"
+    },
+    "fields": [
+      {
+        "id": "customer",
+        "label": "Cliente"
+      },
+      {
+        "id": "request",
+        "label": "O que pretende"
+      },
+      {
+        "id": "quantity",
+        "label": "Quantidade"
+      },
+      {
+        "id": "deadline",
+        "label": "Para quando"
+      },
+      {
+        "id": "site",
+        "label": "Onde"
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "e-complete",
+        "label": "Orçamento para 40 mesas de cabeceira em carvalho",
+        "email": {
+          "subject": "Orçamento para 40 mesas de cabeceira em carvalho",
+          "body": "Bom dia,\n\nEstamos a renovar os quartos do Hotel Miradouro (inventado) em Braga e precisamos de 40 mesas de cabeceira em carvalho, com 45 cm de largura e uma gaveta. Precisávamos de as receber até 15 de março.\n\nPodem enviar-nos um orçamento?\n\nObrigado,\nCompras"
+        },
+        "prepared": {
+          "fields": {
+            "customer": "Hotel Miradouro (inventado)",
+            "request": "Mesas de cabeceira em carvalho, 45 cm de largura, uma gaveta",
+            "deadline": "15 de março"
+          },
+          "reply": {
+            "subject": "O seu pedido de 40 mesas de cabeceira em carvalho",
+            "body": "Bom dia,\n\nRecebemos o seu pedido de 40 mesas de cabeceira em carvalho, com 45 cm de largura e uma gaveta, para entregar em Braga até 15 de março. Já está com a nossa equipa, e alguém da equipa vai responder com o orçamento."
+          }
+        }
+      },
+      {
+        "id": "e-missing",
+        "label": "Precisamos de portas",
+        "email": {
+          "subject": "Precisamos de portas",
+          "body": "Olá,\n\nDaqui é a Construtora Vale (inventada). Precisamos de portas interiores para um bloco de apartamentos que estamos a acabar em Guimarães. Em pinho, pintadas de branco.\n\nQuanto custaria?"
+        },
+        "prepared": {
+          "fields": {
+            "customer": "Construtora Vale (inventada)",
+            "request": "Portas interiores, em pinho, pintadas de branco"
+          },
+          "reply": {
+            "subject": "O seu pedido de portas interiores",
+            "body": "Olá,\n\nRecebemos o seu pedido de portas interiores em pinho, pintadas de branco, para os apartamentos em Guimarães. Para o preparar precisamos de duas coisas: quantas portas são, e para quando precisam delas. Assim que tivermos isso, alguém da nossa equipa vai responder."
+          }
+        }
+      }
+    ],
     "role": "Lê um email que chega, regista o trabalho na ferramenta do cliente, escreve uma resposta e espera que uma pessoa a aprove."
   }
 }
