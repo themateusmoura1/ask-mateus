@@ -83,6 +83,20 @@ async function embed(env: Env, deps: Deps, inputs: string[]): Promise<{ vectors:
   return { vectors, tokens: body.usage?.total_tokens ?? 0 };
 }
 
+const SMALL_WORDS = new Set(["what", "when", "where", "which", "does", "did", "have", "has", "with", "from", "that", "this", "about", "his", "her", "their", "they", "them", "your", "you", "can", "could", "would", "how", "the", "and", "for", "are", "was"]);
+
+/** Up to two notes whose keywords, set by the owner, appear in the question. Most matches first. */
+export function keywordNotes(notes: Note[], question: string): string[] {
+  const words = new Set((question.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).filter((w) => !SMALL_WORDS.has(w)));
+  const text = ` ${question.toLowerCase().replace(/[^\p{L}\d]+/gu, " ")} `;
+  return notes
+    .map((note) => ({ id: note.id, count: (note.keywords ?? []).filter((k) => (k.includes(" ") ? text.includes(` ${k.toLowerCase()} `) : words.has(k.toLowerCase()))).length }))
+    .filter((n) => n.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 2)
+    .map((n) => n.id);
+}
+
 export function cosine(a: number[], b: number[]): number {
   let dot = 0;
   let na = 0;
@@ -129,8 +143,11 @@ export async function searchNotes(env: Env, deps: Deps, bundle: Bundle, question
     const hits = [...best.values()].slice(0, TOP_NOTES).map((h) => ({ ...h, score: Math.round(h.score * 100) / 100 }));
 
     // The contact note always rides along, so "how do I reach them" never misses.
-    const ids = new Set([...hits.map((h) => h.note), "contact"]);
-    const notes = [...hits.map((h) => h.note), "contact"]
+    // A short question ("When can he start?") can sit far from every section. The
+    // owner's own keywords on a note catch it: the two notes that match most ride along.
+    const byKeyword = keywordNotes(bundle.notes, question).filter((id) => !hits.some((h) => h.note === id));
+    const ids = new Set([...hits.map((h) => h.note), ...byKeyword, "contact"]);
+    const notes = [...hits.map((h) => h.note), ...byKeyword, "contact"]
       .filter((id, i, all) => all.indexOf(id) === i && ids.has(id))
       .map((id) => bundle.notes.find((n) => n.id === id))
       .filter((n): n is Note => Boolean(n));
