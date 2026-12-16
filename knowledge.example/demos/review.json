@@ -10,7 +10,7 @@
     "builder and reviewer demo",
     "reviewer demo"
   ],
-  "intro": "Two agents. One builds a small piece of work. A separate one reviews it against a fixed list, knowing nothing about how it was made, and sends corrections back. The work is done only when the review passes.",
+  "intro": "One agent builds a small piece of work. A separate one reviews it against a fixed list, knowing nothing about how it was made, and sends corrections back. The work is done only when the review passes.",
   "disclaimer": "A working re-creation. The tasks are made up.",
   "source": "returns-agent",
   "agentName": "Builder and reviewer",

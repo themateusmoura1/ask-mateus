@@ -169,7 +169,7 @@ export async function runAudit(env: Env, deps: Deps, demo: FlowDemo, scenario: F
   const note = first
     ? [
         `Build first: ${first.process.name}. ${TOOL_LABEL[first.tool]}${first.gate ? ", with approval before anything is sent" : ""}.`,
-        `Count each week: ${short(first.item.metric, 200)}. That number going up is the result. It frees about ${hours(first.freed)} a week to get there.`,
+        `Count each week: ${short(first.item.metric, 200)}. If that number goes up, the build worked. It frees about ${hours(first.freed)} a week.`,
         built.length > 1 ? `Then: ${built.slice(1).map((r) => `${r.process.name} (${TOOL_LABEL[r.tool].toLowerCase()})`).join(", ")}.` : "",
         left.length ? `Left alone: ${left.map((r) => r.process.name).join(", ")}.` : "",
         `All of it: about ${hours(totalFreed)} a week freed for about ${dollars(totalCost)} a week in model calls. That time goes back into the work counted above.`,

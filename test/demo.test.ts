@@ -26,7 +26,7 @@ describe("the demo engine", () => {
     const line = (id: string) => score.lines.find((l) => l.id === id)!;
     expect(line("window")).toMatchObject({ points: 0, note: "A point without a cited source does not count." });
     expect(line("condition")).toMatchObject({ points: 35, note: "Capped at 35." });
-    expect(line("history")).toMatchObject({ points: 0, note: "Unknown. Scores 0, not a guess." });
+    expect(line("history")).toMatchObject({ points: 0, note: "Unknown, so it scores 0." });
     expect(score.total).toBe(35);
   });
 

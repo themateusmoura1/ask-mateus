@@ -68,7 +68,7 @@ describe("the automation audit", () => {
     const { data } = await run(world(), "a-operations");
     const note = data.blocks.find((b: any) => b.type === "output").text;
     expect(note).toContain("Build first: Check supplier invoices against purchase orders. A script with one model step.");
-    expect(note).toContain("Count each week: Invoices checked each week, and mismatches found per hundred. That number going up is the result.");
+    expect(note).toContain("Count each week: Invoices checked each week, and mismatches found per hundred. If that number goes up, the build worked.");
     expect(note).toContain("That time goes back into the work counted above.");
     expect(note).toContain("Left alone: Rename uploaded files.");
     expect(data.trace.map((s: any) => s.label)).toContain("Choose the tool");

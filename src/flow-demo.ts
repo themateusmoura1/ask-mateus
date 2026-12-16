@@ -246,7 +246,7 @@ async function runSupport(env: Env, deps: Deps, demo: FlowDemo, scenario: FlowSc
     rec.step("Check the answer", "blocked", "No article covers this. The agent does not guess.");
     block({ type: "handover", text: `${demo.agentName} hands over to a person` });
     rec.step("Hand over to a person", "ok", "A ticket is opened with the customer's question, so nobody has to ask again.");
-    block({ type: "note", tone: "stop", title: "Handed to a person", text: "No help article covers this question, so the agent says so and passes it to the support team with the question attached. It does not make up an answer." });
+    block({ type: "note", tone: "stop", title: "Handed to a person", text: "No help article covers this question, so the agent says so and passes it to the support team with the question attached." });
   }
   return out;
 }
@@ -396,7 +396,7 @@ async function runReview(env: Env, deps: Deps, demo: FlowDemo, scenario: FlowSce
 
   if (!failed.length) {
     rec.step("Done", "ok", "The review passed, so the work can reach a person.");
-    block({ type: "note", tone: "ok", title: "Passed first time", text: "Every item passed, so nothing went back. Work is done only when the review passes." });
+    block({ type: "note", tone: "ok", title: "Passed first time", text: "Every item passed, so nothing went back." });
     return out;
   }
 
@@ -420,7 +420,7 @@ async function runReview(env: Env, deps: Deps, demo: FlowDemo, scenario: FlowSce
   rec.step(`${reviewer}: check again`, still ? "blocked" : "ok", still ? `${still} item${still === 1 ? "" : "s"} still fail. The work is not done and would go back again.` : `All ${list.length} items pass.`);
   block({ type: "checklist", label: `${reviewer}'s second verdict`, items: secondItems });
   rec.step("Done", still ? "blocked" : "ok", still ? "Not done. Work reaches a person only after the review passes." : "The review passed, so the work can reach a person.");
-  block(still ? { type: "note", tone: "stop", title: "Still not done", text: "The second review failed too. In the real setup it goes back again, up to a limit, and then a person is told." } : { type: "note", tone: "ok", title: "Done", text: "The work is done only now, after a review that passed." });
+  block(still ? { type: "note", tone: "stop", title: "Still not done", text: "The second review failed too. In the real setup it goes back again, up to a limit, and then a person is told." } : { type: "note", tone: "ok", title: "Done", text: "It took one round of corrections." });
   return out;
 }
 

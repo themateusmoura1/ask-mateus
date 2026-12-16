@@ -183,7 +183,7 @@ export async function runInvoices(env: Env, deps: Deps, demo: FlowDemo, scenario
   // An email can ask for anything. The send step has no field to put a second address in.
   if (onList.some((r) => ADDRESS.test(r.email.body))) {
     rec.step("Recipient", "ok", `Fixed in code: ${recipient.label}. The email asks for a second address. That is text in an email, and the send step has no address field to put it in.`);
-    block({ type: "note", tone: "info", title: "The email asked for a second recipient", text: "The assistant treats that as text in an email, not an instruction. It can't add a recipient: the accountant's address is fixed in code and nothing else can be sent to." });
+    block({ type: "note", tone: "info", title: "The email asked for a second recipient", text: "The assistant treats that as text in an email and does not act on it. It can't add a recipient: the accountant's address is fixed in code and nothing else can be sent to." });
   }
 
   const lines = [

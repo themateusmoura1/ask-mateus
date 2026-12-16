@@ -197,7 +197,7 @@ export function scoreCase(demo: Demo, item: DemoCase): { lines: ScoreLine[]; tot
     const claimed = evidence.filter((e) => e.counted).reduce((sum, e) => sum + e.points, 0);
     const points = Math.min(criterion.max, Math.max(0, Math.round(claimed)));
     const note = !evidence.length
-      ? "Unknown. Scores 0, not a guess."
+      ? "Unknown, so it scores 0."
       : evidence.some((e) => !e.counted)
         ? "A point without a cited source does not count."
         : claimed > criterion.max
