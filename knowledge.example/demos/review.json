@@ -88,5 +88,8 @@
         "fixed": "Nothing here yet. Tap the plus button to add your first task."
       }
     }
-  ]
+  ],
+  "pt": {
+    "role": "Um agente constrói. Outro agente revê com uma lista fixa antes de o trabalho chegar a uma pessoa."
+  }
 }

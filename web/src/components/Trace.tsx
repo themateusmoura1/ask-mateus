@@ -5,6 +5,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { Spinner } from "@/components/ui/spinner";
 import { Trace as TraceList, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
+import { tr } from "@/lib/i18n";
 import type { TraceStep } from "@/lib/live";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,7 @@ function StepIcon({ status }: { status: TraceStep["status"] }) {
 }
 
 /** The server's steps, one line each. A line opens to show its detail. */
-export function Steps({ steps, empty = EMPTY, expanded = false }: { steps: TraceStep[]; empty?: string; expanded?: boolean }) {
+export function Steps({ steps, empty = tr(EMPTY), expanded = false }: { steps: TraceStep[]; empty?: string; expanded?: boolean }) {
   if (!steps.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <TraceList>
@@ -31,8 +32,8 @@ export function Steps({ steps, empty = EMPTY, expanded = false }: { steps: Trace
                   <StepIcon status={step.status} />
                 </TraceIcon>
                 <TraceTitle className="overflow-visible text-foreground whitespace-normal">
-                  {step.label}
-                  {step.status === "blocked" && <span className="sr-only"> (blocked)</span>}
+                  {tr(step.label)}
+                  {step.status === "blocked" && <span className="sr-only">{tr(" (blocked)")}</span>}
                 </TraceTitle>
                 {step.ms >= 5 && <TraceDescription className="mt-0.5 text-xs">{step.ms} ms</TraceDescription>}
               </TraceLine>
@@ -50,7 +51,7 @@ function Status({ live }: { live?: boolean }) {
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <span className={cn("size-1.5 rounded-full", live ? "bg-emerald-500" : "bg-muted-foreground/50")} aria-hidden="true" />
-      {live ? "Live" : "After each answer"}
+      {tr(live ? "Live" : "After each answer")}
     </span>
   );
 }
@@ -67,9 +68,9 @@ interface CardProps {
 }
 
 /** The trace as a card, for a column of its own. */
-export function TraceCard({ steps, live, empty, className, title = "Under the hood", description, expanded }: CardProps) {
+export function TraceCard({ steps, live, empty, className, title = tr("Under the hood"), description, expanded }: CardProps) {
   return (
-    <Card aria-label="Under the hood" className={cn("text-left", className)}>
+    <Card aria-label={tr("Under the hood")} className={cn("text-left", className)}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
@@ -95,8 +96,8 @@ export function TraceDrawer({ steps, live, empty, className }: { steps: TraceSte
         <DrawerTrigger asChild>
           <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-card px-4 text-left text-sm font-medium ring-1 ring-foreground/10">
             <span>
-              Under the hood
-              <span className="ml-2 font-normal text-muted-foreground">{steps.length ? `${steps.length} steps${blocked ? `, ${blocked} blocked` : ""}` : "nothing yet"}</span>
+              {tr("Under the hood")}
+              <span className="ml-2 font-normal text-muted-foreground">{steps.length ? tr("{n} steps", { n: steps.length }) + (blocked ? tr(", {n} blocked", { n: blocked }) : "") : tr("nothing yet")}</span>
             </span>
             <span className="flex items-center gap-3">
               <Status live={live} />
@@ -106,8 +107,8 @@ export function TraceDrawer({ steps, live, empty, className }: { steps: TraceSte
         </DrawerTrigger>
         <DrawerContent>
           <DrawerHeader className="text-left">
-            <DrawerTitle className="font-heading text-lg tracking-[-0.02em]">Under the hood</DrawerTitle>
-            <DrawerDescription>Every step the server took for the last thing you did. Tap a step for its detail.</DrawerDescription>
+            <DrawerTitle className="font-heading text-lg tracking-[-0.02em]">{tr("Under the hood")}</DrawerTitle>
+            <DrawerDescription>{tr("Every step the server took for the last thing you did. Tap a step for its detail.")}</DrawerDescription>
           </DrawerHeader>
           <div className="max-h-[60dvh] overflow-y-auto px-4 pb-8">
             <Steps steps={steps} empty={empty} />
@@ -120,7 +121,7 @@ export function TraceDrawer({ steps, live, empty, className }: { steps: TraceSte
 
 /** On the Ask tab: a panel pinned to the right on a wide screen, a drawer on a narrow one. */
 export function Trace({ steps, live }: { steps: TraceStep[]; live: boolean }) {
-  const empty = "Ask something. Every check the server runs before it answers shows up here as it happens.";
+  const empty = tr("Ask something. Every check the server runs before it answers shows up here as it happens.");
   return (
     <>
       <TraceCard steps={steps} live={live} empty={empty} className="fixed top-24 right-6 hidden max-h-[calc(100dvh-240px)] w-[300px] overflow-y-auto xl:flex" />

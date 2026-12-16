@@ -13,7 +13,20 @@
     "What has this assistant cost today?"
   ],
   "links": [
-    { "label": "Portfolio", "url": "https://example.com/sam" }
+    {
+      "label": "Portfolio",
+      "url": "https://example.com/sam"
+    }
   ],
-  "repo": "https://github.com/themateusmoura1/ask-mateus"
+  "repo": "https://github.com/themateusmoura1/ask-mateus",
+  "pt": {
+    "opening": "Olá, sou o assistente de Sam. O que quer saber sobre o trabalho de Sam?",
+    "openingFor": "Olá {label}, sou o assistente de Sam. O que quer saber sobre o trabalho de Sam?",
+    "starters": [
+      "O que é que Sam construiu?",
+      "Como funciona o agente de devoluções?",
+      "Posso marcar uma chamada?",
+      "Como funciona este assistente?"
+    ]
+  }
 }

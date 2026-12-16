@@ -3,7 +3,7 @@ import { settings } from "./config";
 import { humanizerSkill } from "./harness";
 import { claude } from "./providers";
 import { DRAFT_SCHEMA, systemPrompt, visitorContext, wrapVisitorText } from "./prompt";
-import type { Bundle, CodeRecord, Deps, Draft, Env, Note, Usage } from "./types";
+import type { Bundle, CodeRecord, Deps, Draft, Env, Note, Usage, Lang } from "./types";
 
 export interface Asked {
   /** Raw model text, or null when the model declined. Parsed and checked in guard.ts. */
@@ -34,6 +34,7 @@ export async function askClaude(
   question: string,
   earlier: string[],
   liveNote?: Note,
+  lang: Lang = "en",
 ): Promise<Asked> {
   const cfg = settings(env);
   // Through the AI Gateway when it holds the key. Each call is tagged with the
@@ -55,6 +56,14 @@ export async function askClaude(
     system.push({
       type: "text",
       text: `One more note, read from this site's logs just now. Use it like any other note and cite its id when you use it. It is the only source for questions about this assistant's own usage, cost or blocked attempts.\n\n<note id="${liveNote.id}" title="${liveNote.title}">\n${liveNote.body}\n</note>`,
+    });
+  }
+
+  // The page is in Portuguese. This goes after the cached block, so English visitors share one cache.
+  if (lang === "pt") {
+    system.push({
+      type: "text",
+      text: 'The visitor has set the page to Portuguese. Write "answer" in European Portuguese as it is written in Portugal, never Brazilian Portuguese: "equipa", "utilizador", "ecrã", "contacto", "a fazer" and not "fazendo". Address the visitor formally and never with "tu". Keep the names of products, companies, tools and job titles as they are in the notes. Keep it as short and plain as you would in English, with no dashes. If the visitor writes in a language other than Portuguese, answer in that language instead.',
     });
   }
 

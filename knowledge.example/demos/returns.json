@@ -222,5 +222,11 @@
         }
       }
     ]
+  },
+  "pt": {
+    "roles": {
+      "Checker": "Encontra a encomenda e pontua o pedido face à política. Nunca responde a clientes.",
+      "Writer": "Escreve a resposta e espera que uma pessoa a aprove."
+    }
   }
 }

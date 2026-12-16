@@ -286,5 +286,8 @@
         ]
       }
     }
-  ]
+  ],
+  "pt": {
+    "role": "Todas as noites lista as faturas novas na caixa de email de uma pessoa, e só as envia ao contabilista depois de essa pessoa responder que sim."
+  }
 }

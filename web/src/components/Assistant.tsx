@@ -1,7 +1,7 @@
 import { ArrowRight, Captions, CaptionsOff, Mic, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { RepoLink, ThemeToggle, Title } from "@/components/common";
+import { LangToggle, RepoLink, ThemeToggle, Title } from "@/components/common";
 import { ContactDialog } from "@/components/ContactDialog";
 import { Orb } from "@/components/Orb";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Workbench } from "@/components/Workbench";
 import { Trace } from "@/components/Trace";
 import { ask, type Config, type Reply } from "@/lib/api";
+import { tr, type Lang } from "@/lib/i18n";
 import { upsert, useLive, type RequestState, type TraceStep } from "@/lib/live";
 import type { Mood, OrbHandle } from "@/lib/orb";
 import { Voice } from "@/lib/voice";
@@ -18,6 +19,8 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   config: Config;
+  lang: Lang;
+  onLang: (next: Lang) => void;
   dark: boolean;
   onToggleTheme: () => void;
   onSignedOut: () => void;
@@ -28,22 +31,22 @@ const TAB = "px-4 font-heading font-semibold data-active:bg-primary! data-active
 type Recognition = { start(): void; stop(): void; lang: string; interimResults: boolean; onresult: ((e: any) => void) | null; onerror: ((e: any) => void) | null; onend: (() => void) | null };
 
 const requestWords = (name: string): Record<RequestState, string> => ({
-  pending: `Your request is with ${name}. Waiting for a decision.`,
-  approved: `${name} approved your request and will reply by email.`,
-  sent: `${name} has replied to you by email.`,
-  declined: `${name} can't take this one right now.`,
+  pending: tr("Your request is with {name}. Waiting for a decision.", { name }),
+  approved: tr("{name} approved your request and will reply by email.", { name }),
+  sent: tr("{name} has replied to you by email.", { name }),
+  declined: tr("{name} can't take this one right now.", { name }),
 });
 
 const HOW = (name: string, days: number) => [
-  `It answers only from a small knowledge base of projects and achievements that ${name} wrote. It has no other facts.`,
-  "Every answer links its source. A check in code, separate from the model, drops any answer that has none.",
-  `If the notes don't cover your question it says so, and offers a way to ask ${name} directly.`,
-  `It can't send, book or promise anything. A request to talk waits until ${name} approves it.`,
-  `Conversations are logged and ${name} can read them. Logs are deleted after ${days} days.`,
+  tr("It answers only from a small knowledge base of projects and achievements that {name} wrote. It has no other facts.", { name }),
+  tr("Every answer links its source. A check in code, separate from the model, drops any answer that has none."),
+  tr("If the notes don't cover your question it says so, and offers a way to ask {name} directly.", { name }),
+  tr("It can't send, book or promise anything. A request to talk waits until {name} approves it.", { name }),
+  tr("Conversations are logged and {name} can read them. Logs are deleted after {days} days.", { name, days }),
 ];
 
 /** The voice-first page: the shape, small captions, and a box to type in. */
-export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
+export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedOut }: Props) {
   const orb = useRef<OrbHandle | null>(null);
   const voice = useMemo(() => new Voice(() => orb.current), []);
   const recognition = useRef<Recognition | null>(null);
@@ -51,7 +54,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
   const started = useRef(false);
 
   const [mood, setMoodState] = useState<Mood>("idle");
-  const [hint, setHint] = useState("Tap to start");
+  const [hint, setHint] = useState(tr("Tap to start"));
   const [reply, setReply] = useState<Reply>({ kind: "smalltalk", text: config.opening, sources: [], openContact: false, speak: config.voice ? "opening" : undefined });
   const [question, setQuestion] = useState("");
   const [draft, setDraft] = useState("");
@@ -94,13 +97,13 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
   }, []);
 
   const idle = useCallback(() => {
-    setMood("idle", !started.current ? "Tap to start" : recognition.current ? "Tap to speak, or type below" : "Ask me anything");
+    setMood("idle", tr(!started.current ? "Tap to start" : recognition.current ? "Tap to speak, or type below" : "Ask me anything"));
   }, [setMood]);
 
   const say = useCallback(
     async (next: Reply) => {
       if (mutedRef.current || !started.current) return idle();
-      setMood("speaking", "Speaking. Tap to stop");
+      setMood("speaking", tr("Speaking. Tap to stop"));
       // The voice call shows in the trace as one more step, after the answer's own.
       const result = await voice.speak(next, config.voice, (step) =>
         setTrace((steps) => {
@@ -127,7 +130,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
       setShowStarters(false);
       setQuestion(message);
       setReply({ kind: "smalltalk", text: "", sources: [], openContact: false });
-      setMood("thinking", "Thinking");
+      setMood("thinking", tr("Thinking"));
       setTrace([]);
       turn.current = "";
       const next = await ask(message, asked.current.slice(-4));
@@ -177,7 +180,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
     const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!Ctor) return;
     const r: Recognition = new Ctor();
-    r.lang = "en-US";
+    r.lang = lang === "pt" ? "pt-PT" : "en-US";
     r.interimResults = true;
     r.onresult = (event) => {
       const result = event.results[event.results.length - 1];
@@ -189,7 +192,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         recognition.current = null;
         setCanListen(false);
-        setMood("idle", "Microphone is blocked. Type your question below");
+        setMood("idle", tr("Microphone is blocked. Type your question below"));
       } else {
         idle();
       }
@@ -205,7 +208,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
         /* not running */
       }
     };
-  }, [idle, setMood]);
+  }, [idle, lang, setMood]);
 
   useEffect(() => () => voice.stop(), [voice]);
 
@@ -216,7 +219,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
     voice.stop();
     try {
       r.start();
-      setMood("listening", "Listening");
+      setMood("listening", tr("Listening"));
     } catch {
       idle();
     }
@@ -292,15 +295,15 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
           <Tabs value={tab} onValueChange={(next) => setTab(next as "ask" | "demos")} className="relative order-3 col-span-2 md:order-none md:col-span-1">
             <TabsList className="h-11! w-full md:w-auto">
               <TabsTrigger value="ask" className={TAB}>
-                Ask about {config.firstName}
+                {tr("Ask about {name}", { name: config.firstName })}
               </TabsTrigger>
               <TabsTrigger value="demos" className={TAB}>
-                Live demos
+                {tr("Live demos")}
               </TabsTrigger>
             </TabsList>
             {tab === "ask" && !seenDemos && (
               <button type="button" onClick={() => setTab("demos")} className={cn("-mt-1 flex w-full items-start justify-end gap-1.5 pr-[16%] text-primary md:hidden dark:text-link", typing && "hidden")}>
-                <span className="mt-3.5 -rotate-2 text-right font-['Caveat',cursive] text-[20px] leading-none font-semibold">Come check out the agents I've built</span>
+                <span className="mt-3.5 -rotate-2 text-right font-['Caveat',cursive] text-[20px] leading-none font-semibold">{tr("Come check out the agents I've built")}</span>
                 <svg viewBox="0 0 60 50" className="h-9 w-11 flex-none -scale-x-100" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M54 44C32 45 13 35 11 8" />
                   <path d="M3 17l8-10 8 9" />
@@ -313,7 +316,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
                   <path d="M54 44C32 45 13 35 11 8" />
                   <path d="M3 17l8-10 8 9" />
                 </svg>
-                <span className="mt-4 -rotate-2 font-['Caveat',cursive] text-[21px] leading-[1.05] font-semibold">Come check out the agents I've built here</span>
+                <span className="mt-4 -rotate-2 font-['Caveat',cursive] text-[21px] leading-[1.05] font-semibold">{tr("Come check out the agents I've built here")}</span>
               </span>
             )}
           </Tabs>
@@ -321,16 +324,17 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
         <div className={cn("flex justify-end gap-1.5 sm:gap-2", !hasDemos && "md:col-start-3")}>
           {tab === "ask" && (
             <>
-              <Button variant="outline" className={quiet} aria-pressed={!muted} aria-label={muted ? "Sound off" : "Sound on"} onClick={toggleMuted}>
+              <Button variant="outline" className={quiet} aria-pressed={!muted} aria-label={tr(muted ? "Sound off" : "Sound on")} onClick={toggleMuted}>
                 {muted ? <VolumeX className="sm:hidden" /> : <Volume2 className="sm:hidden" />}
-                <span className="hidden sm:inline">{muted ? "Sound off" : "Sound on"}</span>
+                <span className="hidden sm:inline">{tr(muted ? "Sound off" : "Sound on")}</span>
               </Button>
-              <Button variant="outline" className={quiet} aria-pressed={captions} aria-label={captions ? "Captions on" : "Captions off"} onClick={toggleCaptions}>
+              <Button variant="outline" className={quiet} aria-pressed={captions} aria-label={tr(captions ? "Captions on" : "Captions off")} onClick={toggleCaptions}>
                 {captions ? <Captions className="sm:hidden" /> : <CaptionsOff className="sm:hidden" />}
-                <span className="hidden sm:inline">{captions ? "Captions on" : "Captions off"}</span>
+                <span className="hidden sm:inline">{tr(captions ? "Captions on" : "Captions off")}</span>
               </Button>
             </>
           )}
+          <LangToggle lang={lang} onChange={onLang} />
           <ThemeToggle dark={dark} onToggle={onToggleTheme} />
         </div>
       </header>
@@ -346,7 +350,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
         <button
           type="button"
           onClick={tapOrb}
-          aria-label={started.current ? "The assistant. Tap to speak or to stop the voice." : "The assistant. Tap to start."}
+          aria-label={tr(started.current ? "The assistant. Tap to speak or to stop the voice." : "The assistant. Tap to start.")}
           className="aspect-square w-[min(52vw,26dvh,320px)] rounded-full sm:w-[min(64vw,38dvh,320px)] outline-offset-[-18px] [-webkit-tap-highlight-color:transparent]"
         >
           <Orb ref={orb} dark={dark} />
@@ -357,7 +361,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
         </p>
 
         <section aria-live="polite" className="w-full">
-          {captions && question && <p className="mb-2 text-[13.5px] break-words text-dim">You asked: {question}</p>}
+          {captions && question && <p className="mb-2 text-[13.5px] break-words text-dim">{tr("You asked: {question}", { question })}</p>}
           {captions && (
             <p className={cn("mx-auto max-w-[34em] text-[16.5px] leading-relaxed break-words whitespace-pre-wrap", refusal ? "text-foreground" : "text-muted-foreground")}>
               {reply.text}
@@ -369,7 +373,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
                 <li key={source.id}>
                   <Button asChild variant="outline" className="h-[34px] bg-card px-3 text-[13px] font-medium text-link">
                     <a href={source.url} target="_blank" rel="noopener" title={source.title}>
-                      <span className="font-normal text-dim">Source:</span> {source.source}
+                      <span className="font-normal text-dim">{tr("Source:")}</span> {source.source}
                     </a>
                   </Button>
                 </li>
@@ -379,14 +383,14 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
           {reply.demo && (
             <div className="mt-3.5 flex justify-center">
               <Button className="h-11 px-4" onClick={() => setTab("demos", reply.demo)}>
-                Open the live demo <ArrowRight className="size-4" aria-hidden="true" />
+                {tr("Open the live demo")} <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             </div>
           )}
           {reply.openContact && (
             <div className="mt-2.5 flex justify-center">
               <Button variant="outline" className="h-[34px] bg-card px-3 text-[13px] font-medium text-link" onClick={openContact}>
-                Talk to the real {config.firstName}
+                {tr("Talk to the real {name}", { name: config.firstName })}
               </Button>
             </div>
           )}
@@ -408,7 +412,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
         <Trace steps={trace} live={live} />
 
         {showStarters && (
-          <div className="mt-6 hidden max-w-[640px] flex-wrap justify-center gap-2.5 sm:flex" aria-label="Questions to start with">
+          <div className="mt-6 hidden max-w-[640px] flex-wrap justify-center gap-2.5 sm:flex" aria-label={tr("Questions to start with")}>
             {starters.map((starter) => (
               <Button
                 key={starter}
@@ -424,13 +428,13 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
 
         {showStarters && <RepoLink url={config.repo} className={cn("mt-5 max-w-[640px] px-2 text-center text-[13.5px] leading-relaxed text-dim", typing && "max-sm:hidden")} />}
 
-        {config.mode === "stub" && <p className="mt-5 text-[12.5px] text-dim">Stub mode: no model key is set, so answers are quoted from the notes by keyword match.</p>}
+        {config.mode === "stub" && <p className="mt-5 text-[12.5px] text-dim">{tr("Stub mode: no model key is set, so answers are quoted from the notes by keyword match.")}</p>}
 
       </main>
 
       <section id="how" aria-labelledby="how-title" className={cn("mx-auto max-w-[720px] border-t px-4 pt-14 pb-[184px] sm:px-6", typing && "max-sm:hidden")}>
         <h2 id="how-title" className="mb-7 text-[clamp(28px,4vw,40px)] leading-[1.05]">
-          How this assistant works
+          {tr("How this assistant works")}
         </h2>
         <ol className="grid gap-[18px]">
           {HOW(config.firstName, config.retentionDays).map((line, i) => (
@@ -444,15 +448,15 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
         {config.stack && config.stack.length > 0 && (
           <details className="group mt-8 rounded-xl border bg-card">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[14px] font-medium [&::-webkit-details-marker]:hidden">
-              What this runs on
-              <span className="text-[12.5px] font-normal text-dim group-open:hidden">Show</span>
-              <span className="hidden text-[12.5px] font-normal text-dim group-open:inline">Hide</span>
+              {tr("What this runs on")}
+              <span className="text-[12.5px] font-normal text-dim group-open:hidden">{tr("Show")}</span>
+              <span className="hidden text-[12.5px] font-normal text-dim group-open:inline">{tr("Hide")}</span>
             </summary>
             <ul className="grid gap-3 border-t px-4 py-4">
               {config.stack.map((item) => (
                 <li key={item.id} className="text-[13.5px] leading-snug">
                   <span className="font-semibold">{item.name}</span>
-                  {item.where === "outside" && <span className="ml-2 rounded-md bg-secondary px-1.5 py-0.5 text-[11.5px] text-muted-foreground">outside Cloudflare</span>}
+                  {item.where === "outside" && <span className="ml-2 rounded-md bg-secondary px-1.5 py-0.5 text-[11.5px] text-muted-foreground">{tr("outside Cloudflare")}</span>}
                   <span className="mt-0.5 block text-muted-foreground">{item.what}</span>
                 </li>
               ))}
@@ -463,7 +467,7 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
 
       <footer className="fixed inset-x-0 bottom-0 border-t bg-background/85 px-4 pt-3.5 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-lg sm:px-6">
         {showStarters && starters.length > 0 && !typing && (
-          <div className="-mx-4 mb-2.5 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden" aria-label="Questions to start with">
+          <div className="-mx-4 mb-2.5 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden" aria-label={tr("Questions to start with")}>
             {starters.map((starter) => (
               <Button key={starter} variant="outline" className="h-10 flex-none snap-start rounded-full bg-card px-4 text-[14px] font-medium" onClick={() => void send(starter)}>
                 {starter}
@@ -477,12 +481,12 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
           className="mx-auto flex max-w-[672px] gap-1.5 rounded-[14px] border border-input bg-card p-[5px] shadow-[0_1px_2px_rgb(23_32_57/0.04),0_8px_24px_rgb(23_32_57/0.06)] transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20 dark:shadow-none"
         >
           {canListen && (
-            <Button type="button" variant={mood === "listening" ? "default" : "ghost"} className="size-11 text-muted-foreground data-[variant=default]:text-primary-foreground" aria-label="Ask by voice" onClick={() => { started.current = true; voice.unlock(); listen(); }}>
+            <Button type="button" variant={mood === "listening" ? "default" : "ghost"} className="size-11 text-muted-foreground data-[variant=default]:text-primary-foreground" aria-label={tr("Ask by voice")} onClick={() => { started.current = true; voice.unlock(); listen(); }}>
               <Mic className="size-5" />
             </Button>
           )}
           <label htmlFor="question" className="sr-only">
-            Your question
+            {tr("Your question")}
           </label>
           <Input
             id="question"
@@ -490,18 +494,18 @@ export function Assistant({ config, dark, onToggleTheme, onSignedOut }: Props) {
             onFocus={() => focusBox(true)}
             onBlur={() => focusBox(false)}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Ask about the work"
+            placeholder={tr("Ask about the work")}
             maxLength={config.maxMessageChars}
             enterKeyHint="send"
             className="h-11 flex-1 border-0 bg-transparent px-2.5 text-base shadow-none focus-visible:border-0 focus-visible:ring-0 md:text-base dark:bg-transparent"
           />
-          <Button type="submit" disabled={busy || !draft.trim()} className="size-11" aria-label="Send">
+          <Button type="submit" disabled={busy || !draft.trim()} className="size-11" aria-label={tr("Send")}>
             <ArrowRight className="size-5" />
           </Button>
         </form>
         <div className={cn("mx-auto mt-1.5 flex min-h-10 max-w-[672px] items-center justify-between gap-3", typing && "max-sm:hidden")}>
           <button type="button" onClick={openContact} className="py-3 font-heading text-[14.5px] leading-tight font-semibold underline decoration-1 underline-offset-[5px] hover:text-link">
-            Talk to the real {config.firstName}
+            {tr("Talk to the real {name}", { name: config.firstName })}
           </button>
           <span className="flex gap-3 sm:gap-4">
             {config.links.map((link) => (

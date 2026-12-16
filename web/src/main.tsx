@@ -1,10 +1,11 @@
 import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Assistant } from "@/components/Assistant";
-import { ThemeToggle, useTheme } from "@/components/common";
+import { LangToggle, ThemeToggle, useTheme } from "@/components/common";
 import { Gate } from "@/components/Gate";
 import { forgetVisitor, knowVisitor, startAnalytics } from "@/lib/analytics";
 import { enterLink, getConfig, getSession, personalLink, type Config, type SessionInfo } from "@/lib/api";
+import { getLang, setLang, type Lang } from "@/lib/i18n";
 import "./index.css";
 
 function App() {
@@ -12,6 +13,7 @@ function App() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
   const [message, setMessage] = useState("");
+  const [lang, setLangState] = useState<Lang>(getLang());
 
   const loadConfig = useCallback(async () => {
     const result = await getConfig();
@@ -43,6 +45,17 @@ function App() {
     })();
   }, [loadConfig]);
 
+  // The greeting and the starter questions come from the server, so they are
+  // asked for again in the new language before the page redraws.
+  const changeLang = useCallback(
+    async (next: Lang) => {
+      setLang(next);
+      if (config) await loadConfig();
+      setLangState(next);
+    },
+    [config, loadConfig],
+  );
+
   useEffect(() => {
     document.title = config?.title ?? session?.title ?? "Ask";
   }, [config, session]);
@@ -52,14 +65,20 @@ function App() {
   if (!config) {
     return (
       <>
-        <ThemeToggle dark={theme.dark} onToggle={theme.toggle} className="fixed top-3.5 right-4 sm:top-5 sm:right-6" />
-        <Gate session={session} message={message} onEntered={loadConfig} />
+        <div className="fixed top-3.5 right-4 z-10 flex items-center gap-2 sm:top-5 sm:right-6">
+          <LangToggle lang={lang} onChange={changeLang} />
+          <ThemeToggle dark={theme.dark} onToggle={theme.toggle} />
+        </div>
+        <Gate key={lang} session={session} message={message} onEntered={loadConfig} />
       </>
     );
   }
 
   return (
     <Assistant
+      key={lang}
+      lang={lang}
+      onLang={changeLang}
       config={config}
       dark={theme.dark}
       onToggleTheme={theme.toggle}

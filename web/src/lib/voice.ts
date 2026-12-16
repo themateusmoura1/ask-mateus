@@ -1,3 +1,4 @@
+import { getLang, tr } from "./i18n";
 import { fetchSpeech, type Reply } from "./api";
 import type { TraceStep } from "./live";
 
@@ -64,15 +65,15 @@ export class Voice {
   private async fromServer(id: string, token: number, report?: VoiceReport) {
     const began = performance.now();
     const step = (status: TraceStep["status"], detail: string) => report?.({ id: "voice", label: "Voice", status, detail, ms: Math.round(performance.now() - began) });
-    step("running", "Asking the voice model to read the answer aloud.");
+    step("running", tr("Asking the voice model to read the answer aloud."));
     let speech;
     try {
       speech = await fetchSpeech(id);
     } catch (error) {
-      step("blocked", `${(error as Error).message}. The words stay on screen.`);
+      step("blocked", tr("{reason}. The words stay on screen.", { reason: tr((error as Error).message) }));
       throw error;
     }
-    step("ok", `${speech.voice} read ${speech.chars} characters aloud. The call took ${(speech.ms / 1000).toFixed(1)} s.`);
+    step("ok", tr("{voice} read {chars} characters aloud. The call took {seconds} s.", { voice: speech.voice, chars: speech.chars, seconds: (speech.ms / 1000).toFixed(1) }));
     const audio = new Audio(URL.createObjectURL(speech.audio));
     if (token !== this.token) return;
     this.current = audio;
@@ -113,12 +114,13 @@ export class Voice {
       if (token !== this.token) return resolve();
       const utterance = new SpeechSynthesisUtterance(text);
       const voices = speechSynthesis.getVoices();
+      // Portuguese from Portugal first when the page is in Portuguese. A Brazilian voice is the last resort.
+      const pt = getLang() === "pt";
       utterance.voice =
-        voices.find((v) => /en-GB/i.test(v.lang) && /natural|google|daniel/i.test(v.name)) ||
-        voices.find((v) => /^en/i.test(v.lang) && /natural|google/i.test(v.name)) ||
-        voices.find((v) => /^en/i.test(v.lang)) ||
-        null;
-      utterance.lang = utterance.voice?.lang || "en-GB";
+        (pt
+          ? voices.find((v) => /pt[-_]PT/i.test(v.lang) && /natural|google/i.test(v.name)) || voices.find((v) => /pt[-_]PT/i.test(v.lang)) || voices.find((v) => /^pt/i.test(v.lang))
+          : voices.find((v) => /en-GB/i.test(v.lang) && /natural|google|daniel/i.test(v.name)) || voices.find((v) => /^en/i.test(v.lang) && /natural|google/i.test(v.name)) || voices.find((v) => /^en/i.test(v.lang))) || null;
+      utterance.lang = utterance.voice?.lang || (pt ? "pt-PT" : "en-GB");
       utterance.rate = 1.02;
 
       // A slow, smooth rise and fall, with a small lift at each word. No random

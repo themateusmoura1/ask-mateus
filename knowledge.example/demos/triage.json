@@ -175,5 +175,8 @@
         ]
       }
     }
-  ]
+  ],
+  "pt": {
+    "role": "Lê o telemóvel de trabalho de um restaurante, ordena o que chegou por urgência e escreve respostas. Nunca envia por esse número: o dono copia cada rascunho."
+  }
 }

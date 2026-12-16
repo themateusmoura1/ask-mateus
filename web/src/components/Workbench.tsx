@@ -19,10 +19,11 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { askData, decideFlow, getData, getDemo, getFlow, researchDemo, runDemo, runFlow, type Block, type Config, type DataAnswer, type DemoRun, type FlowKind, type Route } from "@/lib/api";
+import { getLang, tr } from "@/lib/i18n";
 import type { TraceStep } from "@/lib/live";
 import { cn } from "@/lib/utils";
 
-const WAITING: TraceStep[] = [{ id: "wait", label: "Starting", status: "running", detail: "Waiting for the server.", ms: 0 }];
+const waiting = (): TraceStep[] => [{ id: "wait", label: "Starting", status: "running", detail: tr("Waiting for the server."), ms: 0 }];
 
 const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(4)}`;
 
@@ -114,17 +115,17 @@ async function loadAgents(config: Config): Promise<Agent[]> {
       }
       if (demo.type === "data") {
         const info = await getData(demo.id);
-        return [{ key: `${demo.id}:data`, demoId: demo.id, kind: "data", name: info.agentName, role: "Answers questions about an operations dashboard in plain words.", questions: info.examples }];
+        return [{ key: `${demo.id}:data`, demoId: demo.id, kind: "data", name: info.agentName, role: tr("Answers questions about an operations dashboard in plain words."), questions: info.examples }];
       }
       const info = await getDemo(demo.id);
       const role = (name: string, fallback: string) => info.agents.find((a) => a.name === name)?.role || fallback;
       const found: Agent[] = [];
       if (info.researchCases.length) {
         const name = info.researcherName || "Research agent";
-        found.push({ key: `${demo.id}:research`, demoId: demo.id, kind: "research", name, role: role(name, "Finds a company, researches it and scores it.") });
+        found.push({ key: `${demo.id}:research`, demoId: demo.id, kind: "research", name, role: role(name, tr("Finds a company, researches it and scores it.")) });
       }
       const name = info.senderName || "Outreach agent";
-      found.push({ key: `${demo.id}:outreach`, demoId: demo.id, kind: "outreach", name, role: role(name, "Scores a lead and drafts the email."), leads: info.cases.map((c) => ({ id: c.id, name: c.name })) });
+      found.push({ key: `${demo.id}:outreach`, demoId: demo.id, kind: "outreach", name, role: role(name, tr("Scores a lead and drafts the email.")), leads: info.cases.map((c) => ({ id: c.id, name: c.name })) });
       return found;
     }),
   );
@@ -137,7 +138,7 @@ async function loadAgents(config: Config): Promise<Agent[]> {
 
 function Loading() {
   return (
-    <div className="grid gap-3" role="status" aria-label="Working">
+    <div className="grid gap-3" role="status" aria-label={tr("Working")}>
       <Skeleton className="h-6 w-1/2" />
       <Skeleton className="h-28 w-full" />
       <Skeleton className="h-16 w-full" />
@@ -159,7 +160,7 @@ function Score({ run }: { run: DemoRun }) {
   const score = run.score!;
   return (
     <Rise className="grid gap-4">
-      <p className="text-sm font-medium">{agent} score</p>
+      <p className="text-sm font-medium">{tr("{agent} score", { agent })}</p>
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-7">
         <ScoreRing value={score.total} max={score.outOf} size={116} />
         <ul className="grid w-full gap-3">
@@ -168,7 +169,7 @@ function Score({ run }: { run: DemoRun }) {
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span>{line.label}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {line.points} of {line.max}
+                  {tr("{points} of {max}", { points: line.points, max: line.max })}
                 </span>
               </div>
               <Progress value={(Math.max(0, line.points) / line.max) * 100} className="h-1.5" aria-label={line.label} />
@@ -179,7 +180,7 @@ function Score({ run }: { run: DemoRun }) {
       {run.path && <p className="text-sm text-muted-foreground">{run.path.label}</p>}
       <Collapsible>
         <CollapsibleTrigger className="group flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          Evidence behind each point
+          {tr("Evidence behind each point")}
           <ChevronRight className="size-4 transition-transform group-aria-expanded:rotate-90" aria-hidden="true" />
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -188,7 +189,7 @@ function Score({ run }: { run: DemoRun }) {
               line.evidence.map((e, i) => (
                 <li key={`${line.id}${i}`} className={cn(!e.counted && "opacity-60")}>
                   <span className="text-foreground">
-                    {line.label}, {e.counted ? `+${e.points}` : "not counted"}:
+                    {line.label}, {e.counted ? `+${e.points}` : tr("not counted")}:
                   </span>{" "}
                   {e.fact} ({e.source})
                 </li>
@@ -207,8 +208,8 @@ function Blocked({ run }: { run: DemoRun }) {
     <Rise>
       <Alert variant="destructive">
         <Ban />
-        <AlertTitle>Stopped: {stop?.title ?? "a check failed"}</AlertTitle>
-        <AlertDescription>{stop?.detail} No draft is written for a company that fails a check.</AlertDescription>
+        <AlertTitle>{tr("Stopped: {title}", { title: stop?.title ?? tr("a check failed") })}</AlertTitle>
+        <AlertDescription>{stop?.detail} {tr("No draft is written for a company that fails a check.")}</AlertDescription>
       </Alert>
     </Rise>
   );
@@ -222,7 +223,7 @@ function Handover({ from, to }: { from: string; to: string }) {
           <ArrowDown />
         </MarkerIcon>
         <MarkerContent>
-          {from} hands over to {to}
+          {tr("{from} hands over to {to}", { from, to })}
         </MarkerContent>
       </Marker>
     </Rise>
@@ -236,13 +237,13 @@ function Draft({ run }: { run: DemoRun }) {
     <Rise className="grid gap-4">
       <Separator />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">Draft email</p>
+        <p className="text-sm font-medium">{tr("Draft email")}</p>
         <ModelBadge route={run.route} />
       </div>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">To</dt>
+        <dt className="text-muted-foreground">{tr("To")}</dt>
         <dd className="break-words">{draft.to}</dd>
-        <dt className="text-muted-foreground">Subject</dt>
+        <dt className="text-muted-foreground">{tr("Subject")}</dt>
         <dd className="break-words">{draft.subject}</dd>
       </dl>
       <p className="rounded-lg bg-muted/60 p-4 text-sm leading-relaxed whitespace-pre-wrap">{draft.body}</p>
@@ -250,7 +251,7 @@ function Draft({ run }: { run: DemoRun }) {
         <MarkerIcon>
           <Hourglass />
         </MarkerIcon>
-        <MarkerContent>{run.needsApproval ? "The agent stops here and waits for a person to approve these exact words." : "A low score needs no approval. It would go out once every check passes."}</MarkerContent>
+        <MarkerContent>{tr(run.needsApproval ? "The agent stops here and waits for a person to approve these exact words." : "A low score needs no approval. It would go out once every check passes.")}</MarkerContent>
       </Marker>
     </Rise>
   );
@@ -279,7 +280,7 @@ function Answer({ answer }: { answer: DataAnswer }) {
                 <TableRow key={i}>
                   {row.map((cell, j) => (
                     <TableCell key={j} className={cn(typeof cell === "number" && "tabular-nums")}>
-                      {typeof cell === "number" ? cell.toLocaleString("en-US") : cell}
+                      {typeof cell === "number" ? cell.toLocaleString(getLang() === "pt" ? "pt-PT" : "en-US") : cell}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -292,7 +293,7 @@ function Answer({ answer }: { answer: DataAnswer }) {
         <Rise>
           <CodeBlock>
             <CodeBlockHeader>
-              <CodeBlockTitle>The query that ran</CodeBlockTitle>
+              <CodeBlockTitle>{tr("The query that ran")}</CodeBlockTitle>
               <CodeBlockActions>
                 <CodeBlockCopyButton value={answer.sql} />
               </CodeBlockActions>
@@ -331,7 +332,7 @@ function Blocks({ blocks, shown, decision, busy, onDecide }: { blocks: Block[]; 
                 <div className={BOX}>
                   {b.from && (
                     <p className="mb-2 text-muted-foreground">
-                      From {b.from}
+                      {tr("From {from}", { from: b.from })}
                       {b.subject && `, "${b.subject}"`}
                     </p>
                   )}
@@ -347,7 +348,7 @@ function Blocks({ blocks, shown, decision, busy, onDecide }: { blocks: Block[]; 
                 <p className="text-base leading-relaxed">{b.text}</p>
                 {b.source && (
                   <p className="border-l-2 border-primary/40 pl-3 text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">Source: {b.source.title}.</span> {b.source.excerpt}
+                    <span className="font-medium text-foreground">{tr("Source: {title}.", { title: b.source.title })}</span> {b.source.excerpt}
                   </p>
                 )}
               </Rise>
@@ -375,11 +376,11 @@ function Blocks({ blocks, shown, decision, busy, onDecide }: { blocks: Block[]; 
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                   {b.to && (
                     <>
-                      <dt className="text-muted-foreground">To</dt>
+                      <dt className="text-muted-foreground">{tr("To")}</dt>
                       <dd className="break-words">{b.to}</dd>
                     </>
                   )}
-                  <dt className="text-muted-foreground">Subject</dt>
+                  <dt className="text-muted-foreground">{tr("Subject")}</dt>
                   <dd className="break-words">{b.subject}</dd>
                 </dl>
                 <p className={BOX}>{b.body}</p>
@@ -413,7 +414,7 @@ function Blocks({ blocks, shown, decision, busy, onDecide }: { blocks: Block[]; 
                 <ul className="grid gap-2 rounded-lg border p-4 text-sm">
                   {b.items.map((item) => (
                     <li key={item.label} className="flex gap-2.5">
-                      {item.pass ? <Check className="mt-0.5 size-4 flex-none text-emerald-600" aria-label="Passed" /> : <X className="mt-0.5 size-4 flex-none text-destructive" aria-label="Failed" />}
+                      {item.pass ? <Check className="mt-0.5 size-4 flex-none text-emerald-600" aria-label={tr("Passed")} /> : <X className="mt-0.5 size-4 flex-none text-destructive" aria-label={tr("Failed")} />}
                       <span>
                         {item.label}
                         {!item.pass && item.note && <span className="block text-muted-foreground">{item.note}</span>}
@@ -441,20 +442,20 @@ function Blocks({ blocks, shown, decision, busy, onDecide }: { blocks: Block[]; 
               {decision ? (
                 <Alert>
                   {decision.decision === "approve" ? <Check /> : <Ban />}
-                  <AlertTitle>{decision.decision === "approve" ? "Approved" : "Not approved"}</AlertTitle>
+                  <AlertTitle>{tr(decision.decision === "approve" ? "Approved" : "Not approved")}</AlertTitle>
                   <AlertDescription>
-                    {decision.decision === "approve" ? (b.approved ?? "Cleared to send. This is a demo, so nothing was sent.") : (b.rejected ?? "Nothing is sent. The draft is dropped.")} Record {decision.id}.
+                    {decision.decision === "approve" ? (b.approved ?? tr("Cleared to send. This is a demo, so nothing was sent.")) : (b.rejected ?? tr("Nothing is sent. The draft is dropped."))} {tr("Record {id}.", { id: decision.id })}
                   </AlertDescription>
                 </Alert>
               ) : (
                 <>
-                  <p className="text-sm text-muted-foreground">The agent has stopped. You are the person it waits for.</p>
+                  <p className="text-sm text-muted-foreground">{tr("The agent has stopped. You are the person it waits for.")}</p>
                   <div className="flex flex-wrap gap-2">
                     <Button size="lg" disabled={busy} onClick={() => onDecide("approve")}>
-                      <Check aria-hidden="true" /> {b.approve ?? "Approve"}
+                      <Check aria-hidden="true" /> {b.approve ?? tr("Approve")}
                     </Button>
                     <Button size="lg" variant="outline" disabled={busy} onClick={() => onDecide("reject")}>
-                      <Ban aria-hidden="true" /> {b.reject ?? "Reject"}
+                      <Ban aria-hidden="true" /> {b.reject ?? tr("Reject")}
                     </Button>
                   </div>
                 </>
@@ -518,7 +519,7 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
         setResult(done.result);
         setTrace(done.trace);
       })
-      .catch((e) => live && setError(e instanceof Error ? e.message : "Try again."))
+      .catch((e) => live && setError(e instanceof Error ? e.message : tr("Try again.")))
       .finally(() => live && setBusy(false));
     return () => {
       live = false;
@@ -534,25 +535,25 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
       setDecision({ decision: data.record.decision, id: data.record.id });
       setTrace((all) => [...all, ...data.trace.map((s, i) => ({ ...s, id: `a${all.length + i}` }))]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Try again.");
+      setError(e instanceof Error ? e.message : tr("Try again."));
     }
     setDeciding(false);
   }
 
   const done = !busy && shown >= trace.length;
   const first = result?.kind === "research" ? result.research : result?.kind === "run" ? result.run : null;
-  const title = first ? first.case.name : agent.kind === "data" || agent.kind === "flow" ? input : "Working";
-  const hint = first ? first.case.summary : agent.kind === "data" ? "A question the site picked. The data is made up." : agent.kind === "flow" ? "Picked by the site. Everything in it is made up." : "On a made-up company the site picked.";
+  const title = first ? first.case.name : agent.kind === "data" || agent.kind === "flow" ? input : tr("Working");
+  const hint = first ? first.case.summary : tr(agent.kind === "data" ? "A question the site picked. The data is made up." : agent.kind === "flow" ? "Picked by the site. Everything in it is made up." : "On a made-up company the site picked.");
   const NEXT = { desk: "Next message", support: "Next question", intake: "Next email", review: "Next task", invoices: "Next evening", triage: "Next batch", audit: "Next team" } as const;
-  const next = agent.kind === "outreach" ? "Next lead" : agent.kind === "data" ? "Next question" : agent.kind === "flow" ? NEXT[agent.flow] : "";
+  const next = tr(agent.kind === "outreach" ? "Next lead" : agent.kind === "data" ? "Next question" : agent.kind === "flow" ? NEXT[agent.flow] : "");
 
   const ending = (r: DemoRun) => shown >= trace.length && (r.outcome === "blocked" ? <Blocked run={r} /> : r.draft && <Draft run={r} />);
 
   return (
     <div className="grid grid-cols-1 gap-4 max-lg:pb-20">
       <div className="flex items-center gap-3 lg:gap-4">
-        <Button variant="ghost" className="size-11 flex-none px-0 lg:w-auto lg:px-3" aria-label="All agents" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" /> <span className="hidden lg:inline">All agents</span>
+        <Button variant="ghost" className="size-11 flex-none px-0 lg:w-auto lg:px-3" aria-label={tr("All agents")} onClick={onBack}>
+          <ArrowLeft aria-hidden="true" /> <span className="hidden lg:inline">{tr("All agents")}</span>
         </Button>
         <BotAvatar index={index} kind={lookOf(agent)} size={48} />
         <div className="min-w-0 flex-1 text-left">
@@ -566,16 +567,16 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
             </Button>
           )}
           <Button variant="outline" className="h-11 px-4" disabled={!done} onClick={() => setAgain((n) => n + 1)}>
-            <RotateCw aria-hidden="true" /> Run again
+            <RotateCw aria-hidden="true" /> {tr("Run again")}
           </Button>
         </div>
       </div>
 
       <Tabs value={pane} onValueChange={(v) => setPane(v as "result" | "trace")} className="lg:hidden">
         <TabsList className="h-11! w-full">
-          <TabsTrigger value="result">What it did</TabsTrigger>
+          <TabsTrigger value="result">{tr("What it did")}</TabsTrigger>
           <TabsTrigger value="trace">
-            Under the hood
+            {tr("Under the hood")}
             {shown > 0 && <span className="ml-1 text-muted-foreground tabular-nums">{shown}</span>}
           </TabsTrigger>
         </TabsList>
@@ -583,16 +584,16 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
       {pane === "result" && !done && !error && (
         <button type="button" onClick={() => setPane("trace")} className="flex min-h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 text-left text-sm ring-1 ring-foreground/10 lg:hidden">
           <Spinner className="flex-none" />
-          <span className="min-w-0 flex-1 truncate">{trace[shown - 1]?.label ?? "Starting"}</span>
+          <span className="min-w-0 flex-1 truncate">{tr(trace[shown - 1]?.label ?? "Starting")}</span>
           <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
         </button>
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <TraceCard
-          steps={busy && !trace.length ? WAITING : trace.slice(0, shown)}
-          description="Every step the server takes for this run, as it happens."
-          empty="Starting."
+          steps={busy && !trace.length ? waiting() : trace.slice(0, shown)}
+          description={tr("Every step the server takes for this run, as it happens.")}
+          empty={tr("Starting.")}
           expanded
           className={cn("lg:order-2", pane !== "trace" && "max-lg:hidden")}
         />
@@ -605,7 +606,7 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
             {error && (
               <Alert variant="destructive">
                 <Ban />
-                <AlertTitle>That didn't work</AlertTitle>
+                <AlertTitle>{tr("That didn't work")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
@@ -624,7 +625,7 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
                 {done && (
                   <>
                     <Handover from={result.research.steps[0]?.agent ?? "Research agent"} to={result.outreach.steps.at(-1)?.agent ?? "Outreach agent"} />
-                    <p className="text-sm text-muted-foreground">Its job ends here. It never drafts or sends. Open {result.outreach.steps.at(-1)?.agent ?? "the outreach agent"} to watch what happens next.</p>
+                    <p className="text-sm text-muted-foreground">{tr("Its job ends here. It never drafts or sends. Open {agent} to watch what happens next.", { agent: result.outreach.steps.at(-1)?.agent ?? tr("the outreach agent") })}</p>
                   </>
                 )}
               </>
@@ -665,7 +666,7 @@ function AgentCard({ agent, index, onOpen, className }: { agent: Agent; index: n
         <span className="text-sm text-muted-foreground">{agent.role}</span>
       </span>
       <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-link">
-        Watch it work <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        {tr("Watch it work")} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </span>
     </button>
   );
@@ -684,7 +685,7 @@ function AgentCarousel({ agents, onOpen }: { agents: Agent[]; onOpen: (key: stri
   }, [api]);
   return (
     <div className="-mx-4 grid min-w-0 grid-cols-1 gap-4 sm:hidden">
-      <Carousel setApi={setApi} opts={{ align: "center" }} aria-label="Agents">
+      <Carousel setApi={setApi} opts={{ align: "center" }} aria-label={tr("Agents")}>
         <CarouselContent className="-ml-3 px-[9%] py-1">
           {agents.map((agent, i) => (
             <CarouselItem key={agent.key} className="basis-full pl-3">
@@ -695,12 +696,12 @@ function AgentCarousel({ agents, onOpen }: { agents: Agent[]; onOpen: (key: stri
       </Carousel>
       <div className="flex items-center justify-center gap-1">
         {agents.map((agent, i) => (
-          <button key={agent.key} type="button" aria-label={`Show ${agent.name}`} aria-current={i === at} onClick={() => api?.scrollTo(i)} className="grid size-7 place-items-center">
+          <button key={agent.key} type="button" aria-label={tr("Show {name}", { name: agent.name })} aria-current={i === at} onClick={() => api?.scrollTo(i)} className="grid size-7 place-items-center">
             <span className={cn("h-2 rounded-full transition-all", i === at ? "w-5 bg-primary" : "w-2 bg-foreground/20")} />
           </button>
         ))}
       </div>
-      <p className="text-center text-xs text-muted-foreground">Swipe to see the others. Tap one to watch it work.</p>
+      <p className="text-center text-xs text-muted-foreground">{tr("Swipe to see the others. Tap one to watch it work.")}</p>
     </div>
   );
 }
@@ -714,7 +715,7 @@ export function Workbench({ config, active, onActive }: Props) {
   useEffect(() => {
     loadAgents(config)
       .then(setAgents)
-      .catch(() => setError("The agents didn't load. Reload the page."));
+      .catch(() => setError(tr("The agents didn't load. Reload the page.")));
   }, [config]);
 
   // "Show me the outreach agents" in the conversation opens the first agent of that demo.
@@ -741,13 +742,13 @@ export function Workbench({ config, active, onActive }: Props) {
     body = (
       <>
         <div className="grid justify-items-center gap-3 text-center">
-          <h1 className="text-2xl tracking-[-0.03em] sm:text-3xl">Agents {config.firstName} built</h1>
-          <p className="max-w-[52ch] text-sm text-muted-foreground">Pick one and watch it work. <span className="max-sm:hidden">The companies and numbers are made up, and nothing is sent.</span><span className="sm:hidden">All the data is made up.</span></p>
+          <h1 className="text-2xl tracking-[-0.03em] sm:text-3xl">{tr("Agents {name} built", { name: config.firstName })}</h1>
+          <p className="max-w-[52ch] text-sm text-muted-foreground">{tr("Pick one and watch it work.")} <span className="max-sm:hidden">{tr("The companies and numbers are made up, and nothing is sent.")}</span><span className="sm:hidden">{tr("All the data is made up.")}</span>{getLang() === "pt" && <> {tr("The demos themselves run in English.")}</>}</p>
         </div>
         {error && (
           <Alert variant="destructive">
             <Ban />
-            <AlertTitle>That didn't work</AlertTitle>
+            <AlertTitle>{tr("That didn't work")}</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}

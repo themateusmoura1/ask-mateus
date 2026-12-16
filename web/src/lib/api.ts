@@ -1,3 +1,4 @@
+import { getLang, tr } from "./i18n";
 import type { TraceStep } from "./live";
 
 // Calls to the Worker. Nothing about the person lives in the front end:
@@ -56,9 +57,12 @@ export interface Reply {
 
 const json = { "content-type": "application/json" };
 
+/** Every call says which language the page is in, so the server can answer in it. */
+const call = (url: string, init: RequestInit = {}) => fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), "x-lang": getLang() } });
+
 export async function getSession(): Promise<SessionInfo> {
   try {
-    return await (await fetch("/api/session")).json();
+    return await (await call("/api/session")).json();
   } catch {
     return { authed: false, title: "Ask", owner: "the owner", retentionDays: 90 };
   }
@@ -66,11 +70,11 @@ export async function getSession(): Promise<SessionInfo> {
 
 export async function enterCode(code: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const res = await fetch("/api/gate", { method: "POST", headers: json, body: JSON.stringify({ code }) });
+    const res = await call("/api/gate", { method: "POST", headers: json, body: JSON.stringify({ code }) });
     if (res.ok) return { ok: true };
-    return { ok: false, error: (await res.json()).error || "That code didn't work. Check it and try again." };
+    return { ok: false, error: tr((await res.json()).error || "That code didn't work. Check it and try again.") };
   } catch {
-    return { ok: false, error: "I couldn't reach the server. Try again." };
+    return { ok: false, error: tr("I couldn't reach the server. Try again.") };
   }
 }
 
@@ -88,12 +92,12 @@ export interface AccessForm {
 /** Asks the owner for access. Nothing is granted until they approve it. */
 export async function requestAccess(form: AccessForm): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
   try {
-    const res = await fetch("/api/access-request", { method: "POST", headers: json, body: JSON.stringify(form) });
+    const res = await call("/api/access-request", { method: "POST", headers: json, body: JSON.stringify(form) });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { ok: true, email: data.email ?? form.email };
-    return { ok: false, error: data.error || "That didn't go through. Try again." };
+    return { ok: false, error: tr(data.error || "That didn't go through. Try again.") };
   } catch {
-    return { ok: false, error: "I couldn't reach the server. Try again." };
+    return { ok: false, error: tr("I couldn't reach the server. Try again.") };
   }
 }
 
@@ -108,41 +112,41 @@ export function personalLink(path = location.pathname): string | null {
 
 export async function enterLink(link: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const res = await fetch("/api/gate", { method: "POST", headers: json, body: JSON.stringify({ link }) });
+    const res = await call("/api/gate", { method: "POST", headers: json, body: JSON.stringify({ link }) });
     if (res.ok) return { ok: true };
-    return { ok: false, error: (await res.json()).error || "That link didn't work. Enter your access code instead." };
+    return { ok: false, error: tr((await res.json()).error || "That link didn't work. Enter your access code instead.") };
   } catch {
-    return { ok: false, error: "I couldn't reach the server. Try again." };
+    return { ok: false, error: tr("I couldn't reach the server. Try again.") };
   }
 }
 
 /** null means the session ended (revoked code or expired cookie). */
 export async function getConfig(): Promise<Config | null | { error: string }> {
-  const res = await fetch("/api/config");
+  const res = await call("/api/config");
   if (res.status === 401) return null;
-  if (!res.ok) return { error: (await res.json().catch(() => ({}))).error || "The site isn't ready yet." };
+  if (!res.ok) return { error: tr((await res.json().catch(() => ({}))).error || "The site isn't ready yet.") };
   return res.json();
 }
 
 export async function ask(message: string, earlier: string[]): Promise<Reply | "signed-out"> {
   try {
-    const res = await fetch("/api/chat", { method: "POST", headers: json, body: JSON.stringify({ message, earlier }) });
+    const res = await call("/api/chat", { method: "POST", headers: json, body: JSON.stringify({ message, earlier }) });
     if (res.status === 401) return "signed-out";
     const reply = (await res.json()) as Reply;
     if (!reply.text) throw new Error("bad reply");
     return reply;
   } catch {
-    return { kind: "limit", text: "I couldn't reach the server. Check your connection and try again.", sources: [], openContact: false };
+    return { kind: "limit", text: tr("I couldn't reach the server. Check your connection and try again."), sources: [], openContact: false };
   }
 }
 
 export async function sendContact(form: Record<string, unknown>): Promise<{ ok: true; message: string; requestId?: string } | { ok: false; error: string }> {
   try {
-    const res = await fetch("/api/contact", { method: "POST", headers: json, body: JSON.stringify(form) });
+    const res = await call("/api/contact", { method: "POST", headers: json, body: JSON.stringify(form) });
     const body = await res.json();
-    return res.ok ? { ok: true, message: body.message, requestId: body.requestId } : { ok: false, error: body.error || "That didn't come through. Try again." };
+    return res.ok ? { ok: true, message: body.message, requestId: body.requestId } : { ok: false, error: tr(body.error || "That didn't come through. Try again.") };
   } catch {
-    return { ok: false, error: "I couldn't reach the server. Try again." };
+    return { ok: false, error: tr("I couldn't reach the server. Try again.") };
   }
 }
 
@@ -156,7 +160,7 @@ export interface Speech {
 }
 
 export async function fetchSpeech(id: string): Promise<Speech> {
-  const res = await fetch(`/api/speak/${id}`);
+  const res = await call(`/api/speak/${id}`);
   if (!res.ok) throw new Error(res.status === 429 ? "The voice budget for today is used up" : "The voice call failed");
   return { audio: await res.blob(), voice: res.headers.get("x-voice") || "the site's voice", ms: Number(res.headers.get("x-voice-ms")) || 0, chars: Number(res.headers.get("x-voice-chars")) || 0 };
 }
@@ -208,13 +212,13 @@ export interface DemoRun {
 }
 
 async function demoPost<T>(id: string, action: string, body: unknown): Promise<T> {
-  const res = await fetch(`/api/demo/${id}/${action}`, { method: "POST", headers: json, body: JSON.stringify(body) });
+  const res = await call(`/api/demo/${id}/${action}`, { method: "POST", headers: json, body: JSON.stringify(body) });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "That didn't work. Try again.");
+  if (!res.ok) throw new Error(tr(data.error || "That didn't work. Try again."));
   return data as T;
 }
 
-export const getDemo = async (id: string): Promise<DemoInfo> => (await fetch(`/api/demo/${id}`)).json();
+export const getDemo = async (id: string): Promise<DemoInfo> => (await call(`/api/demo/${id}`)).json();
 export const runDemo = (id: string, caseId: string) => demoPost<DemoRun>(id, "run", { caseId });
 export const approveDemo = (id: string, caseId: string, draft: DemoDraft) => demoPost<{ approvalId: string; expiresAt: string; trace: TraceStep[] }>(id, "approve", { caseId, draft });
 export const sendDemo = (id: string, caseId: string, draft: DemoDraft, approvalId?: string) =>
@@ -275,7 +279,7 @@ export interface DataAnswer {
   trace?: TraceStep[];
 }
 
-export const getData = async (id: string): Promise<DataInfo> => (await fetch(`/api/demo/${id}`)).json();
+export const getData = async (id: string): Promise<DataInfo> => (await call(`/api/demo/${id}`)).json();
 export const askData = (id: string, question: string) => demoPost<DataAnswer>(id, "ask", { question });
 
 // ------------------------------------------------------------------ one agent, one job
@@ -315,7 +319,7 @@ export interface FlowRun {
   trace: TraceStep[];
 }
 
-export const getFlow = async (id: string): Promise<FlowInfo> => (await fetch(`/api/demo/${id}`)).json();
+export const getFlow = async (id: string): Promise<FlowInfo> => (await call(`/api/demo/${id}`)).json();
 export const runFlow = (id: string, scenarioId: string) => demoPost<FlowRun>(id, "run", { scenarioId });
 export const decideFlow = (id: string, scenarioId: string, decision: "approve" | "reject", draft: { subject: string; body: string }) =>
   demoPost<{ record: { id: string; decision: string; at: string; covers: string }; trace: TraceStep[] }>(id, "decide", { scenarioId, decision, draft });

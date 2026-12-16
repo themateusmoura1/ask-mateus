@@ -7,6 +7,9 @@ export interface Note {
   body: string;
 }
 
+/** The languages the page can be read in. English is the default. */
+export type Lang = "en" | "pt";
+
 /** Who the site is about and the words it opens with. Lives next to the notes. */
 export interface Site {
   title: string;
@@ -21,6 +24,8 @@ export interface Site {
   links: { label: string; url: string }[];
   /** The public source code, shown on the front page and the assistant screen. */
   repo?: string;
+  /** The greeting and the starter questions in Portuguese, for visitors who switch the page to it. */
+  pt?: { opening?: string; openingFor?: string; starters?: string[] };
 }
 
 /** Everything the assistant knows. Stored privately in KV, never in the repo. */

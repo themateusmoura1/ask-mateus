@@ -1,5 +1,5 @@
 import { hasClaude, hasElevenLabs, hasOpenAI } from "./providers";
-import type { Env, Site } from "./types";
+import type { Env, Lang, Site } from "./types";
 
 function num(value: string | undefined, fallback: number): number {
   const n = Number(value);
@@ -36,8 +36,21 @@ export function settings(env: Env) {
  * change them. "unknown" and "off_limits" are small pools, so a visitor who
  * hits them twice does not read the same sentence twice.
  */
-export function fixed(site: Site) {
+/** The lines the site says in its own words. */
+export interface FixedWords {
+  unknown: string[];
+  off_limits: string[];
+  contact: string;
+  visitorLimit: string;
+  budgetLimit: string;
+  tooLong: string;
+  broken: string;
+  contactSaved: string;
+}
+
+export function fixed(site: Site, lang: Lang = "en"): FixedWords {
   const { firstName: name, pronoun } = site;
+  if (lang === "pt") return fixedPt(name);
   return {
     unknown: [
       `I'm not sure about that one. ${name} is the right person to ask, and "Talk to the real ${name}" below reaches ${pronoun}.`,
@@ -59,6 +72,36 @@ export function fixed(site: Site) {
     broken: `Something broke on my side. Try again in a minute, or leave ${name} a request below.`,
     contactSaved: `Got it. ${name} reads every request and replies by email. Nothing is sent automatically.`,
   };
+}
+
+/** The same wording in Portuguese from Portugal. The button it points to is "Falar diretamente com". */
+function fixedPt(name: string): FixedWords {
+  return {
+    unknown: [
+      `Não tenho a certeza sobre isso. ${name} é a pessoa certa para responder, e o botão "Falar diretamente com ${name}" abaixo serve para isso.`,
+      `Não sei, e prefiro não adivinhar. Pergunte diretamente a ${name} com o botão abaixo.`,
+      `Isso não aparece no que ${name} me contou. Pode perguntar diretamente com o botão abaixo.`,
+      `Não sei ao certo, por isso não vou inventar. ${name} pode responder a essa pergunta. O botão abaixo serve para isso.`,
+      `Ainda não tenho resposta para isso. Envie a pergunta a ${name} com o botão abaixo e recebe uma resposta a sério.`,
+    ],
+    off_limits: [
+      `Nesse assunto não entro. Pergunte-me sobre o trabalho de ${name} e posso ajudar.`,
+      `Essa fica de fora. Estou aqui para perguntas sobre o trabalho de ${name} e como foi feito.`,
+      `Aqui não posso ajudar com isso. Experimente perguntar pelos projetos, pelos agentes ou pelo percurso de ${name}.`,
+      `Fico pelo trabalho de ${name}, por isso deixo essa de lado. O que quer saber sobre o trabalho?`,
+    ],
+    contact: `Para chegar a ${name}, deixe abaixo o seu nome, email e motivo, e recebe resposta por email. Eu não posso marcar nem prometer nada.`,
+    visitorLimit: `Chegou ao limite de mensagens de hoje. Recomeça amanhã, ou pode usar "Falar diretamente com ${name}".`,
+    budgetLimit: `Já gastei o orçamento de hoje, por isso só volto amanhã. Pode na mesma deixar um pedido a ${name} abaixo.`,
+    tooLong: "Isso é demasiado longo para mim. Consegue perguntar numa ou duas frases?",
+    broken: `Algo falhou do meu lado. Tente outra vez daqui a um minuto, ou deixe um pedido a ${name} abaixo.`,
+    contactSaved: `Recebido. ${name} lê todos os pedidos e responde por email. Nada é enviado automaticamente.`,
+  };
+}
+
+/** The page says which language it is in with the x-lang header. Anything else is English. */
+export function langOf(request: Request): Lang {
+  return request.headers.get("x-lang") === "pt" ? "pt" : "en";
 }
 
 /** Picks one line from a pool. Tests pass their own picker. */

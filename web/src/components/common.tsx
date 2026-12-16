@@ -1,6 +1,8 @@
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { tr, type Lang } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 /** The site title with the name picked out in blue. */
 export function Title({ text, className }: { text: string; className?: string }) {
@@ -38,9 +40,23 @@ export function ThemeToggle({ dark, onToggle, className }: { dark: boolean; onTo
       className={className}
       onClick={onToggle}
       aria-pressed={dark}
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={tr(dark ? "Switch to light mode" : "Switch to dark mode")}
     >
       {dark ? <Sun /> : <Moon />}
+    </Button>
+  );
+}
+
+/** English or Portuguese. The choice is remembered on this device. */
+export function LangToggle({ lang, onChange, className }: { lang: Lang; onChange: (next: Lang) => void; className?: string }) {
+  const next: Lang = lang === "en" ? "pt" : "en";
+  return (
+    <Button variant="outline" className={cn("h-10 gap-1 px-2.5 text-[13px] font-semibold sm:h-9", className)} onClick={() => onChange(next)} aria-label={tr(next === "pt" ? "Switch to Portuguese" : "Switch to English")}>
+      <span className={lang === "en" ? "text-foreground" : "font-normal text-dim"}>EN</span>
+      <span className="font-normal text-dim" aria-hidden="true">
+        /
+      </span>
+      <span className={lang === "pt" ? "text-foreground" : "font-normal text-dim"}>PT</span>
     </Button>
   );
 }
@@ -51,7 +67,7 @@ export function RepoLink({ url, className }: { url?: string; className?: string 
   const path = url.replace(/^https:\/\/github\.com\//, "");
   return (
     <p className={className}>
-      Want to know how this was built? The code is on GitHub:{" "}
+      {tr("Want to know how this was built? The code is on GitHub:")}{" "}
       <a href={url} target="_blank" rel="noopener" className="inline-block font-medium text-foreground underline decoration-1 underline-offset-4 hover:text-link">
         {path}
       </a>

@@ -87,5 +87,8 @@
         }
       }
     }
-  ]
+  ],
+  "pt": {
+    "role": "Lê um email que chega, regista o trabalho na ferramenta do cliente, escreve uma resposta e espera que uma pessoa a aprove."
+  }
 }

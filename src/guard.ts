@@ -1,6 +1,6 @@
 import { anyOf, fixed, type Pick } from "./config";
 import { CANARY } from "./prompt";
-import type { Bundle, Draft, Kind, Note, Reply } from "./types";
+import type { Bundle, Draft, Kind, Lang, Note, Reply } from "./types";
 
 const KINDS: Kind[] = ["answer", "unknown", "off_limits", "contact", "smalltalk"];
 const MAX_ANSWER_CHARS = 900;
@@ -74,8 +74,8 @@ function looksLikeDump(text: string, notes: Note[]): boolean {
  * - a reply that reads like a dump of the notes or instructions is refused
  * - anything that fails to parse is treated as "I don't know"
  */
-export function enforce(raw: string | null, bundle: Bundle, declined = false, pick: Pick = anyOf): Checked {
-  const words = fixed(bundle.site);
+export function enforce(raw: string | null, bundle: Bundle, declined = false, pick: Pick = anyOf, lang: Lang = "en"): Checked {
+  const words = fixed(bundle.site, lang);
   const say = (kind: "unknown" | "off_limits", leakBlocked = false): Checked => ({
     reply: { kind, text: pick(words[kind]), sources: [], openContact: kind === "unknown" },
     leakBlocked,

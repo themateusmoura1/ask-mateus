@@ -82,5 +82,8 @@
         "answer": ""
       }
     }
-  ]
+  ],
+  "pt": {
+    "role": "O orquestrador da empresa. Responde a partir de páginas aprovadas da empresa e passa o trabalho de um colega ao agente desse colega."
+  }
 }

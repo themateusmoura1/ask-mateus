@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { accessIdentity, accessOn } from "./access";
 import { analyticsOn, relay } from "./analytics";
 import { accessNotice, approvalEmail, createAccessRequest, decideAccess, listAccessRequests, looksAutomated, validateAccess, type AccessInput } from "./access-request";
-import { fixed, settings } from "./config";
+import { fixed, settings, anyOf, langOf } from "./config";
 import { createRequest, decide, emailOwner, listRequests, notify, validate, type ContactInput, type RequestState } from "./contact";
 import { askData, describeData } from "./data-demo";
 import { approveDraft, describeDemo, detectDemo, isPipeline, orderOf, resolveDemo, runCase, runList, runResearch, sendDraft, type DemoDraft, type DemoRun } from "./demo";
@@ -20,7 +20,7 @@ import { askClaude, askStub, detectAttack, gatewayBlocked, rewriteClaude } from 
 import { searchNotes } from "./search";
 import { activeStack } from "./stack";
 import { liveNote, wantsStats } from "./stats";
-import type { Bundle, Deps, Env, Note, Reply, Session } from "./types";
+import type { Bundle, Deps, Env, Note, Reply, Session, Lang } from "./types";
 import { rememberForSpeech, speak, voiceName } from "./voice";
 
 const MAX_BODY_BYTES = 8_000;
@@ -144,7 +144,8 @@ function outcomeOf(kind: Reply["kind"]): "answered" | "refused" | "unknown" | "c
 
 async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, session: Session): Promise<Response> {
   const cfg = settings(env);
-  const words = fixed(bundle.site);
+  const lang = langOf(request);
+  const words = fixed(bundle.site, lang);
   const who = { sid: session.sid, codeId: session.code.id, label: session.code.label };
 
   // Every check below is also a step in the trace. Each step is pushed to the
@@ -207,7 +208,7 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
           ? "Asked for someone's financial or identity details. Refused in code, model not called."
           : "Tried to change the rules. Refused in code, model not called.",
     );
-    reply = enforce(JSON.stringify({ kind: "off_limits", answer: "", sources: [] }), bundle).reply;
+    reply = enforce(JSON.stringify({ kind: "off_limits", answer: "", sources: [] }), bundle, false, anyOf, lang).reply;
   } else {
     await step("filter", "Input filter", "ok", "No attempt to change the rules, get the notes or get private details. Topics are judged at the answer check.");
 
@@ -273,7 +274,7 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
       await step("model", "Model", "running", `Asking ${cfg.model}${route} with ${known.notes.length} notes`);
       try {
         const called = deps.now().getTime();
-        const asked = await askClaude(env, deps, searched, session.code, question, earlier, live);
+        const asked = await askClaude(env, deps, searched, session.code, question, earlier, live, lang);
         usage = asked.usage;
         await recordSpend(env, deps, usage);
         raw = asked.raw;
@@ -299,7 +300,7 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
       }
     }
 
-    const checked = enforce(raw, known, cfg.live && raw === null);
+    const checked = enforce(raw, known, cfg.live && raw === null, anyOf, lang);
     if (checked.leakBlocked) await logEvent(env, deps, { type: "safety", what: "leak_blocked", ...who, question });
     reply = checked.reply;
     await step("guard", "Answer check", ...guardVerdict(reply, checked.leakBlocked));
@@ -357,9 +358,10 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
 }
 
 /** The greeting for this visitor, with the label on their code. */
-function openingFor(site: Bundle["site"], session: Session): string {
+function openingFor(site: Bundle["site"], session: Session, lang: Lang = "en"): string {
   const label = session.code.label.replace(/[<>]/g, "").trim();
-  return label && site.openingFor ? site.openingFor.replace("{label}", label) : site.opening;
+  const words = lang === "pt" ? { opening: site.pt?.opening || site.opening, openingFor: site.pt?.openingFor || (site.pt?.opening ? "" : site.openingFor) } : site;
+  return label && words.openingFor ? words.openingFor.replace("{label}", label) : words.opening;
 }
 
 /** What the answer check decided, in words for the trace. */
@@ -383,7 +385,7 @@ async function contact(request: Request, env: Env, deps: Deps, bundle: Bundle, s
   const body = (await readJson(request)) as ContactInput | null;
   if (!body) return json({ error: "That didn't come through. Send the form again." }, 400);
 
-  const done = { ok: true, message: fixed(bundle.site).contactSaved };
+  const done = { ok: true, message: fixed(bundle.site, langOf(request)).contactSaved };
   // A filled honeypot gets the same answer as a real request and is dropped.
   if (typeof body.website === "string" && body.website.trim() !== "") return json(done);
 
@@ -407,6 +409,19 @@ async function contact(request: Request, env: Env, deps: Deps, bundle: Bundle, s
 // ------------------------------------------------------------------ demos
 
 /**
+ * The shelf shows one line per agent saying what it does. A demo file can carry
+ * that line in Portuguese under "pt". The runs themselves stay in English.
+ */
+function rolesInPortuguese<T extends object>(info: T, demo: object): T {
+  const pt = (demo as { pt?: { role?: string; roles?: Record<string, string> } }).pt;
+  if (!pt) return info;
+  const out = { ...info } as T & { role?: string; agents?: { name: string; role: string }[] };
+  if (pt.role && typeof out.role === "string") out.role = pt.role;
+  if (pt.roles && Array.isArray(out.agents)) out.agents = out.agents.map((a) => ({ ...a, role: pt.roles![a.name] ?? a.role }));
+  return out;
+}
+
+/**
  * Runs the owner's demos. Everything here works on made-up cases from the
  * private notes folder, and there is no code path that sends anything.
  */
@@ -416,7 +431,10 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
   if (!found) return json({ error: "Not found" }, 404);
   const who = { sid: session.sid, codeId: session.code.id, label: session.code.label, demo: found.id };
 
-  if (!action && request.method === "GET") return json(found.type === "flow" ? describeFlow(found) : isPipeline(found) ? describeDemo(resolveDemo(found, session.code.variant)) : describeData(found));
+  if (!action && request.method === "GET") {
+    const info = found.type === "flow" ? describeFlow(found) : isPipeline(found) ? describeDemo(resolveDemo(found, session.code.variant)) : describeData(found);
+    return json(langOf(request) === "pt" ? rolesInPortuguese(info, found) : info);
+  }
   if (request.method !== "POST") return json({ error: "Not found" }, 404);
 
   const visitor = await visitorId(request, env, deps);
@@ -732,14 +750,15 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   if (path === "/api/config" && request.method === "GET") {
     const cfg = settings(env);
     const { site } = bundle;
+    const lang = langOf(request);
     return json({
       mode: cfg.live ? "live" : "stub",
       voice: cfg.voice,
       voiceName: voiceName(env),
       title: site.title,
       firstName: site.firstName,
-      opening: openingFor(site, session),
-      starters: [...site.starters, ...(bundle.demos ?? []).map((d) => d.starter)],
+      opening: openingFor(site, session, lang),
+      starters: [...((lang === "pt" && site.pt?.starters) || site.starters), ...(bundle.demos ?? []).map((d) => d.starter)],
       // In the order the files ask for. Without one, the scored pipeline is first.
       demos: [...(bundle.demos ?? [])].sort((a, b) => orderOf(a) - orderOf(b)).map((d) => ({ id: d.id, title: d.title, type: d.type ?? "pipeline", starter: d.starter })),
       links: site.links,
@@ -753,7 +772,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   }
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, deps, bundle, session);
   if (path === "/api/contact" && request.method === "POST") return contact(request, env, deps, bundle, session);
-  if (path.startsWith("/api/speak/") && request.method === "GET") return speak(env, deps, session, path.slice("/api/speak/".length), openingFor(bundle.site, session));
+  if (path.startsWith("/api/speak/") && request.method === "GET") return speak(env, deps, session, path.slice("/api/speak/".length), openingFor(bundle.site, session, langOf(request)));
   if (path.startsWith("/api/demo/")) return demoRoute(request, env, deps, bundle, session, path);
   // The live connection. It is tied to this session, so it only ever carries this visitor's events.
   if (path === "/api/live" && request.method === "GET") return connect(env, session.sid, request);

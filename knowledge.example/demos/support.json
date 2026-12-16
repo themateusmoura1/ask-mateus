@@ -69,5 +69,8 @@
         "answer": ""
       }
     }
-  ]
+  ],
+  "pt": {
+    "role": "Responde a clientes a partir de artigos de ajuda escritos para ele, e passa a uma pessoa quando nenhum artigo cobre a pergunta."
+  }
 }
