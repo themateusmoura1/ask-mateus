@@ -79,6 +79,8 @@ export function fakeEmbedding(text: string, dimensions = 256): number[] {
  * A fake world: a clock that tests move, a network where Anthropic answers
  * with whatever `modelSays` returns, and a browser that keeps its cookie.
  */
+const isIntent = (body: unknown) => typeof (body as { system?: unknown })?.system === "string" && (body as { system: string }).system.startsWith("You prepare a search");
+
 export function world(options: Options = {}) {
   let time = new Date("2026-11-26T12:00:00Z");
   const calls: Call[] = [];
@@ -175,7 +177,9 @@ export function world(options: Options = {}) {
     cookie: () => cookie,
     code: () => code,
     advanceDays: (days: number) => (time = new Date(time.getTime() + days * 86_400_000)),
-    modelCalls: () => calls.filter((c) => c.url.includes("/v1/messages")),
+    // The small call that reads the question before the search is counted apart from the answering calls.
+    modelCalls: () => calls.filter((c) => c.url.includes("/v1/messages") && !isIntent(c.body)),
+    intentCalls: () => calls.filter((c) => c.url.includes("/v1/messages") && isIntent(c.body)),
   };
 }
 

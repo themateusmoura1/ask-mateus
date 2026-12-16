@@ -38,7 +38,7 @@ A question (`POST /api/chat`) goes through these steps, each shown in the trace:
 2. The message length and the visitor's daily count are checked.
 3. `detectAttack` in `src/model.ts` refuses obvious injection or dump attempts, and questions about someone's card, bank or identity details, without calling the model.
 4. A question about the assistant's own usage adds a note built from the last 7 days of logs (`src/stats.ts`).
-5. With an OpenAI key, embedding search picks the closest notes (`src/search.ts`). Without one, the model gets every note.
+5. With an OpenAI key, a small model first reads the question with the visitor's earlier ones and writes what to search for, so a follow-up such as "what went wrong building it?" is searched with its subject. Then embedding search picks the closest notes (`src/search.ts`). Without a key, the model gets every note.
 6. After the daily spend cap check, Claude returns a JSON object with a kind, an answer and note ids, enforced by structured output. The model has no tools. If the gateway's own guardrails stop the call, the visitor gets a refusal and the trace says so.
 7. `src/guard.ts` decides what the visitor sees (see [Guard rules](#guard-rules)).
 8. The humanizer pass (`src/humanize.ts`) cleans the reply, and the turn is logged with its cost.

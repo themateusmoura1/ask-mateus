@@ -144,6 +144,7 @@ const PT: Record<string, string> = {
     "Faça uma pergunta. Cada verificação que o servidor faz antes de responder aparece aqui à medida que acontece.",
   // step names the server sends for an answer
   "Message limits": "Limites de mensagens",
+  "Understand the question": "Perceber a pergunta",
   "Input filter": "Filtro de entrada",
   Logged: "Registado",
   "Live data": "Dados em direto",

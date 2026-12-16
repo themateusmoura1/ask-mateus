@@ -17,7 +17,7 @@ import { decideInvoices, hasInvoiceList } from "./office-demo";
 import { connect, emit, SessionRoom, type TraceStep } from "./live";
 import { logEvent, readLogs, summarise } from "./log";
 import { askClaude, askStub, detectAttack, gatewayBlocked, rewriteClaude } from "./model";
-import { searchNotes } from "./search";
+import { searchNotes, searchQuery, searchSettings } from "./search";
 import { activeStack } from "./stack";
 import { liveNote, wantsStats } from "./stats";
 import type { Bundle, Deps, Env, Note, Reply, Session, Lang } from "./types";
@@ -261,7 +261,9 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     // With an OpenAI key, the notes are searched by meaning and only the closest
     // ones are given to the model. Without one, it gets every note.
     let searched = bundle;
-    const nearest = await searchNotes(env, deps, bundle, question, earlier);
+    const understood = searchSettings(env).on ? await searchQuery(env, deps, bundle, question, earlier) : null;
+    if (understood) await step("intent", "Understand the question", "ok", t(`A small model read the question with the earlier ones and wrote the search: "${understood}".`, `Um modelo pequeno leu a pergunta com as anteriores e escreveu a pesquisa: "${understood}".`));
+    const nearest = await searchNotes(env, deps, bundle, question, earlier, understood);
     if (nearest) {
       searched = { ...bundle, notes: nearest.notes };
       known = { ...known, notes: [...nearest.notes, ...(live ? [live] : [])] };
