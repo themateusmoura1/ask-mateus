@@ -62,9 +62,9 @@ Who the assistant is and how it behaves lives in four Markdown files in `harness
 | `SOUL.md` | What it is for, and how it acts under pressure or when unsure. |
 | `IDENTITY.md` | Name, scope, audience, voice and tone. |
 | `DOCTRINE.md` | The rules: answer only from the notes, the topics it stays out of, and the security rules. |
-| `skills/humanizer.md` | Its one skill: a checklist it runs on every reply so it reads like a person wrote it. |
+| `skills/humanizer.md` | Its one skill: the full humanizer skill (26 patterns, MIT, licence in `skills/humanizer.LICENSE`) under a short header with this site's rules and the Portuguese forms to watch for. It runs on every reply so it reads like a person wrote it. |
 
-Every reply the model writes also goes through `src/humanize.ts`. Code removes what it safely can: dashes, a "Great question" opener, a "let me know" sign-off, exclamation marks and stray formatting. If the reply still has something that reads as machine-written, such as "it's not just X, it's Y" or a word like "pivotal", the model is asked for one rewrite. The rewrite sees only the reply, never the notes, and it is thrown away if it adds a number or grows much.
+Every reply the model writes also goes through `src/humanize.ts`, in English and in Portuguese. Code removes what it safely can: dashes, a "Great question" or "Ótima pergunta" opener, a "let me know" or "Se tiver mais dúvidas" sign-off, exclamation marks and stray formatting. If the reply still has something that reads as machine-written, such as "it's not just X, it's Y", "não é só X, é Y" or a word like "pivotal", the model is asked for one rewrite with the full skill. The rewrite sees only the reply, never the notes, and it is thrown away if it adds a number or grows much.
 
 "I don't know" and the refusal each have a small pool of lines in `src/config.ts`, picked at random, so a visitor who hits one twice doesn't read the same sentence twice.
 
