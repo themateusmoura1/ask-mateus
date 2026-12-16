@@ -362,7 +362,8 @@ export function runResearch(demo: Demo, caseId?: string): { research: DemoRun; o
   const view: Demo = { ...demo, criteria: research.criteria, flow: research.flow ?? builtIn(RESEARCH_FLOW, demo.lang), cases: research.cases, researchRun: undefined };
   const first = runCase(view, id);
   const second = runCase(demo, id);
-  return first && second ? { research: first, outreach: second } : null;
+  // The research agent never drafts, so the line about what its score decides belongs to the outreach run only.
+  return first && second ? { research: { ...first, path: undefined }, outreach: second } : null;
 }
 
 export interface ListRow {

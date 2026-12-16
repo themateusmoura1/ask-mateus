@@ -166,6 +166,7 @@ export function execute(demo: DataDemo, spec: QuerySpec): DataResult {
   let out: (string | number)[][] = keys.map((key) => [key, measureOf(rows.filter((r) => r[spec.groupBy as "market" | "month"] === key), spec.measure)]);
   if (spec.groupBy === "market") out = out.sort((a, b) => Number(b[1]) - Number(a[1])).map((row) => [marketName(demo, row[0]), ...row.slice(1)]);
 
+  const named = (rows: (string | number)[][]) => (spec.groupBy === "month" ? rows.map((row) => [monthName(demo, row[0]), ...row.slice(1)]) : rows);
   if (spec.monthOnMonth) {
     out = out.map((row, i) => {
       const before = i > 0 ? Number(out[i - 1][1]) : null;
@@ -173,9 +174,19 @@ export function execute(demo: DataDemo, spec: QuerySpec): DataResult {
       const change = before ? `${pt ? percent.replace(".", ",") : percent}%` : "";
       return [...row, change];
     });
-    return { columns: [pt ? "Mês" : "Month", label(demo, spec.measure), pt ? "Variação" : "Change"], rows: out };
+    return { columns: [pt ? "Mês" : "Month", label(demo, spec.measure), pt ? "Variação" : "Change"], rows: named(out) };
   }
-  return { columns: [spec.groupBy === "month" ? (pt ? "Mês" : "Month") : pt ? "Mercado" : "Market", label(demo, spec.measure)], rows: out };
+  return { columns: [spec.groupBy === "month" ? (pt ? "Mês" : "Month") : pt ? "Mercado" : "Market", label(demo, spec.measure)], rows: named(out) };
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS_PT = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** "2026-06" as "June 2026", or "junho de 2026". Anything that isn't a year and a month is shown as it is. */
+export function monthName(demo: DataDemo, key: string | number): string {
+  const found = /^(\d{4})-(\d{2})$/.exec(String(key));
+  const index = found ? Number(found[2]) - 1 : -1;
+  if (!found || index < 0 || index > 11) return String(key);
+  return demo.lang === "pt" ? `${MONTHS_PT[index]} de ${found[1]}` : `${MONTHS[index]} ${found[1]}`;
 }
 
 function show(demo: DataDemo, measure: Measure, value: number): string {
@@ -200,7 +211,7 @@ export function answer(demo: DataDemo, spec: QuerySpec, result: DataResult): str
   const what = LABEL[spec.measure].toLowerCase();
   const where = spec.market ? ` in ${spec.market}` : "";
   const when = spec.lastMonths ? (spec.lastMonths === 1 ? " last month" : ` over the last ${spec.lastMonths} months`) : " over the six months";
-  if (spec.groupBy === "none") return `${LABEL[spec.measure]}${where}${when} was ${show(demo, spec.measure, Number(result.rows[0][0]))}.`;
+  if (spec.groupBy === "none") return `${LABEL[spec.measure]}${where}${when} came to ${show(demo, spec.measure, Number(result.rows[0][0]))}.`;
   if (spec.groupBy === "market") {
     const [top, ...rest] = result.rows;
     const last = rest.at(-1);
@@ -257,7 +268,9 @@ export async function askData(env: Env, deps: Deps, demo: DataDemo, question: st
 
   // The model's description is checked like any other input. If it is missing or
   // not runnable, the plain word reader has a go.
-  const spec = (value ? checkSpec(demo, value) : null) ?? specFromWords(demo, question);
+  const words = specFromWords(demo, question);
+  const spec = (value ? checkSpec(demo, value) : null) ?? words;
+  if (spec && spec.groupBy === "month" && words?.monthOnMonth) spec.monthOnMonth = true;
   if (!spec) {
     return {
       ok: false,

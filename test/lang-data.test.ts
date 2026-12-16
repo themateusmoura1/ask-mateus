@@ -29,7 +29,7 @@ describe("the data agent in Portuguese", () => {
     expect(one.rows).toEqual(same.rows);
     expect(one.columns).toEqual(["Encomendas"]);
     expect(one.answer).toMatch(/^Encomendas em Espanha nos últimos 3 meses: [\d ]+\.$/);
-    expect(same.answer).toMatch(/^Orders in Spain over the last 3 months was /);
+    expect(same.answer).toMatch(/^Orders in Spain over the last 3 months came to /);
   });
 
   it("names markets and headings in Portuguese, by market and month on month", async () => {

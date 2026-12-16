@@ -7,6 +7,11 @@ const MAX_ANSWER_CHARS = 900;
 const MAX_SMALLTALK_CHARS = 200;
 const MAX_SOURCES = 4;
 
+/** The chip shown under an answer for one note, with its source line in the visitor's language. */
+export function chipOf(note: Note, lang: Lang = "en"): Reply["sources"][number] {
+  return { id: note.id, title: note.title, source: (lang === "pt" && note.sourcePt) || note.source, url: note.url };
+}
+
 export interface Checked {
   reply: Reply;
   /** Set when the reply looked like a dump of the notes or the instructions. */
@@ -96,7 +101,7 @@ export function enforce(raw: string | null, bundle: Bundle, declined = false, pi
         reply: {
           kind: "contact",
           text: words.contact,
-          sources: note ? [{ id: note.id, title: note.title, source: note.source, url: note.url }] : [],
+          sources: note ? [chipOf(note, lang)] : [],
           openContact: true,
         },
         leakBlocked: false,
@@ -121,7 +126,7 @@ export function enforce(raw: string | null, bundle: Bundle, declined = false, pi
         if (note && !seen.has(id) && !shown.has(chip)) {
           seen.add(id);
           shown.add(chip);
-          sources.push({ id: note.id, title: note.title, source: note.source, url: note.url });
+          sources.push(chipOf(note, lang));
         }
       }
       const text = clip(stripForeignLinks(draft.answer, bundle), MAX_ANSWER_CHARS);

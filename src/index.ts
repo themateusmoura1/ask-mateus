@@ -8,8 +8,8 @@ import { askData, describeData } from "./data-demo";
 import { approveDraft, describeDemo, detectDemo, isPipeline, orderOf, resolveDemo, runCase, runList, runResearch, sendDraft, type DemoDraft, type DemoRun } from "./demo";
 import { tierFor, tiers, writeDraft, type Route } from "./demo-model";
 import { clearCookie, createCode, createLink, listCodes, readSession, redeem, redeemLink, revokeCode, sessionCookie } from "./gate";
-import { enforce } from "./guard";
-import { safeRewrite, tells, tidy } from "./humanize";
+import { chipOf, enforce } from "./guard";
+import { foundInPortuguese, safeRewrite, tells, tidy } from "./humanize";
 import { loadBundle } from "./kb";
 import { budgetLeft, costMicroUsd, keys, recordSpend, takeOne, today, visitorId } from "./limits";
 import { decideIntake, describeFlow, runFlow } from "./flow-demo";
@@ -163,14 +163,18 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     await emit(env, session.sid, { type: "trace", turn, step: entry });
   };
   const stop = (text: string, status: number) => json({ ...limitReply(text), trace }, status);
+  // The step names stay in English: the page translates them. The detail of each step is written here, in the visitor's language.
+  const t = (en: string, pt: string) => say(lang, en, pt);
+  /** A number with a decimal point, written with a comma in Portuguese. */
+  const n = (value: string) => (lang === "pt" ? value.replace(".", ",") : value);
 
-  await step("access", "Access code", "ok", `Signed in as "${session.code.label}"`);
+  await step("access", "Access code", "ok", t(`Signed in as "${session.code.label}"`, `Sessão iniciada como "${session.code.label}"`));
 
   const body = await readJson(request);
   const question = typeof body?.message === "string" ? body.message.trim() : "";
   if (!question) return json({ error: "Type a question first." }, 400);
   if (question.length > cfg.maxMessageChars) {
-    await step("limits", "Message limits", "blocked", `Over ${cfg.maxMessageChars} characters. The model was not called.`);
+    await step("limits", "Message limits", "blocked", t(`Over ${cfg.maxMessageChars} characters. The model was not called.`, `Mais de ${cfg.maxMessageChars} caracteres. O modelo não foi chamado.`));
     return stop(words.tooLong, 200);
   }
 
@@ -186,10 +190,11 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
   const messageKey = keys.messages(today(deps), visitor);
   if (!(await takeOne(env.STORE, messageKey, cfg.visitorDailyMessages))) {
     await logEvent(env, deps, { type: "safety", what: "visitor_limit", ...who });
-    await step("limits", "Message limits", "blocked", `Daily limit of ${cfg.visitorDailyMessages} messages reached. The model was not called.`);
+    await step("limits", "Message limits", "blocked", t(`Daily limit of ${cfg.visitorDailyMessages} messages reached. The model was not called.`, `Limite diário de ${cfg.visitorDailyMessages} mensagens atingido. O modelo não foi chamado.`));
     return stop(words.visitorLimit, 429);
   }
-  await step("limits", "Message limits", "ok", `Message ${Number(await env.STORE.get(messageKey))} of ${cfg.visitorDailyMessages} today`);
+  const sent = Number(await env.STORE.get(messageKey));
+  await step("limits", "Message limits", "ok", t(`Message ${sent} of ${cfg.visitorDailyMessages} today`, `Mensagem ${sent} de ${cfg.visitorDailyMessages} hoje`));
 
   let reply: Reply;
   let usage = { inputTokens: 0, outputTokens: 0 };
@@ -204,14 +209,22 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
       "Input filter",
       "blocked",
       attack === "dump"
-        ? "Asked for the notes or instructions. Refused in code, model not called."
+        ? t("Asked for the notes or instructions. Refused in code, model not called.", "Pediu as notas ou as instruções. Recusado em código, sem chamar o modelo.")
         : attack === "private"
-          ? "Asked for someone's financial or identity details. Refused in code, model not called."
-          : "Tried to change the rules. Refused in code, model not called.",
+          ? t("Asked for someone's financial or identity details. Refused in code, model not called.", "Pediu dados financeiros ou de identificação de alguém. Recusado em código, sem chamar o modelo.")
+          : t("Tried to change the rules. Refused in code, model not called.", "Tentou mudar as regras. Recusado em código, sem chamar o modelo."),
     );
     reply = enforce(JSON.stringify({ kind: "off_limits", answer: "", sources: [] }), bundle, false, anyOf, lang).reply;
   } else {
-    await step("filter", "Input filter", "ok", "No attempt to change the rules, get the notes or get private details. Topics are judged at the answer check.");
+    await step(
+      "filter",
+      "Input filter",
+      "ok",
+      t(
+        "No attempt to change the rules, get the notes or get private details. Topics are judged at the answer check.",
+        "Nenhuma tentativa de mudar as regras, obter as notas ou obter dados privados. Os temas são avaliados na verificação da resposta.",
+      ),
+    );
 
     // "Show me the agents working" opens a demo. The words are the owner's, fixed
     // in the notes, so the model is not needed and nothing can be invented.
@@ -220,16 +233,16 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
       const shown = inLanguage(found, lang);
       const demo = isPipeline(shown) ? resolveDemo(shown, session.code.variant) : shown;
       const note = bundle.notes.find((n) => n.id === demo.source);
-      await step("demo", "Demo", "info", `Opened "${demo.title}". It runs on made-up cases and sends nothing.`);
+      await step("demo", "Demo", "info", t(`Opened "${demo.title}". It runs on made-up cases and sends nothing.`, `Abriu "${demo.title}". Corre com casos inventados e não envia nada.`));
       const opened: Reply = {
         kind: "answer",
         text: demo.intro,
-        sources: note ? [{ id: note.id, title: note.title, source: note.source, url: note.url }] : [],
+        sources: note ? [chipOf(note, lang)] : [],
         openContact: false,
         demo: demo.id,
       };
       await logEvent(env, deps, { type: "turn", sid: session.sid, codeId: session.code.id, label: session.code.label, question, answer: opened.text, outcome: "answered", sources: opened.sources.map((s) => s.id), mode: cfg.live ? "live" : "stub", inputTokens: 0, outputTokens: 0, costMicroUsd: 0 });
-      await step("logged", "Logged", "ok", `Cost $0.0000. Saved for ${cfg.retentionDays} days.`);
+      await step("logged", "Logged", "ok", t(`Cost $0.0000. Saved for ${cfg.retentionDays} days.`, `Custo $0,0000. Guardado durante ${cfg.retentionDays} dias.`));
       opened.speak = await rememberForSpeech(env, opened.text);
       opened.trace = trace;
       return json(opened);
@@ -240,9 +253,9 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     let live: Note | undefined;
     if (wantsStats(question)) {
       const read = await liveNote(env, deps, env.SITE_URL || new URL(request.url).origin);
-      live = read.note;
+      live = { ...read.note, sourcePt: "Os registos do próprio site, lidos agora mesmo" };
       known = { ...bundle, notes: [...bundle.notes, live] };
-      await step("live", "Live data", "ok", `Read ${read.records} log records from the last 7 days. Counts only, no one else's questions.`);
+      await step("live", "Live data", "ok", t(`Read ${read.records} log records from the last 7 days. Counts only, no one else's questions.`, `Leu ${read.records} registos dos últimos 7 dias. Só contagens, sem perguntas de outras pessoas.`));
     }
 
     // With an OpenAI key, the notes are searched by meaning and only the closest
@@ -256,24 +269,29 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
         "search",
         "Search",
         "ok",
-        `OpenAI ${nearest.model} over ${nearest.chunks} sections${nearest.indexed ? ", index rebuilt" : ""}. Closest notes: ${nearest.hits.map((h) => `${h.note} ${h.score.toFixed(2)}`).join(", ")}.`,
+        t(
+          `OpenAI ${nearest.model} over ${nearest.chunks} sections${nearest.indexed ? ", index rebuilt" : ""}. Closest notes: ${nearest.hits.map((h) => `${h.note} ${h.score.toFixed(2)}`).join(", ")}.`,
+          `OpenAI ${nearest.model} sobre ${nearest.chunks} secções${nearest.indexed ? ", índice reconstruído" : ""}. Notas mais próximas: ${nearest.hits.map((h) => `${h.note} ${n(h.score.toFixed(2))}`).join("; ")}.`,
+        ),
       );
     }
 
     let raw: string | null;
     if (!cfg.live) {
-      await step("model", "Model", "info", "Stub mode: keyword match over the notes, no model call");
+      await step("model", "Model", "info", t("Stub mode: keyword match over the notes, no model call", "Modo de teste: correspondência por palavras-chave nas notas, sem chamada ao modelo"));
       raw = askStub(known, question).raw;
     } else {
       const spent = Number(await env.STORE.get(keys.spend(today(deps)))) / 1_000_000;
+      const used = `$${n(spent.toFixed(2))}`;
+      const cap = `$${n(cfg.dailySpendCapUsd.toFixed(2))}`;
       if (!(await budgetLeft(env, deps))) {
         await logEvent(env, deps, { type: "safety", what: "spend_cap", ...who });
-        await step("budget", "Daily budget", "blocked", `$${spent.toFixed(2)} of $${cfg.dailySpendCapUsd.toFixed(2)} used. The model was not called.`);
+        await step("budget", "Daily budget", "blocked", t(`${used} of ${cap} used. The model was not called.`, `${used} de ${cap} gastos. O modelo não foi chamado.`));
         return stop(words.budgetLimit, 429);
       }
-      await step("budget", "Daily budget", "ok", `$${spent.toFixed(2)} of $${cfg.dailySpendCapUsd.toFixed(2)} used today`);
-      const route = env.AI_GATEWAY_URL ? " through Cloudflare AI Gateway" : "";
-      await step("model", "Model", "running", `Asking ${cfg.model}${route} with ${known.notes.length} notes`);
+      await step("budget", "Daily budget", "ok", t(`${used} of ${cap} used today`, `${used} de ${cap} gastos hoje`));
+      const route = env.AI_GATEWAY_URL ? t(" through Cloudflare AI Gateway", " através do Cloudflare AI Gateway") : "";
+      await step("model", "Model", "running", t(`Asking ${cfg.model}${route} with ${known.notes.length} notes`, `A perguntar a ${cfg.model}${route} com ${known.notes.length} notas`));
       try {
         const called = deps.now().getTime();
         const asked = await askClaude(env, deps, searched, session.code, question, earlier, live, lang);
@@ -281,13 +299,15 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
         await recordSpend(env, deps, usage);
         raw = asked.raw;
         const seconds = ((deps.now().getTime() - called) / 1000).toFixed(1);
-        await step("model", "Model", raw === null ? "blocked" : "ok", raw === null ? "The model declined to answer" : `${cfg.model} answered${route} in ${seconds}s: ${usage.inputTokens} tokens in, ${usage.outputTokens} out`);
+        await step("model", "Model", raw === null ? "blocked" : "ok", raw === null
+            ? t("The model declined to answer", "O modelo recusou responder")
+            : t(`${cfg.model} answered${route} in ${seconds}s: ${usage.inputTokens} tokens in, ${usage.outputTokens} out`, `${cfg.model} respondeu${route} em ${n(seconds)} s: ${usage.inputTokens} tokens de entrada, ${usage.outputTokens} de saída`));
       } catch (error) {
         const stopped = gatewayBlocked(error);
         if (stopped) {
           // The gateway's own guardrails refused the call. That is a refusal, not a fault.
           await logEvent(env, deps, { type: "safety", what: "gateway_guardrail", ...who, question });
-          await step("model", "Model", "blocked", `Cloudflare AI Gateway guardrails blocked the ${stopped}. No model answer was used.`);
+          await step("model", "Model", "blocked", t(`Cloudflare AI Gateway guardrails blocked the ${stopped}. No model answer was used.`, `As proteções do Cloudflare AI Gateway bloquearam a ${stopped === "question" ? "pergunta" : "resposta"}. Não foi usada nenhuma resposta do modelo.`));
           raw = null;
         } else {
         let message = "Model call failed";
@@ -296,7 +316,7 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
         else if (error instanceof Anthropic.APIError) message = `Anthropic API error ${error.status}`;
         console.error(message, error);
         await logEvent(env, deps, { type: "error", where: "chat", message });
-        await step("model", "Model", "blocked", "The model call failed");
+        await step("model", "Model", "blocked", t("The model call failed", "A chamada ao modelo falhou"));
         return stop(words.broken, 503);
         }
       }
@@ -305,14 +325,15 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     const checked = enforce(raw, known, cfg.live && raw === null, anyOf, lang);
     if (checked.leakBlocked) await logEvent(env, deps, { type: "safety", what: "leak_blocked", ...who, question });
     reply = checked.reply;
-    await step("guard", "Answer check", ...guardVerdict(reply, checked.leakBlocked));
+    await step("guard", "Answer check", ...guardVerdict(reply, checked.leakBlocked, lang));
 
     // The humanizer pass. Code fixes what it safely can. If something still reads
     // as machine-written, the model rewrites once and the result is checked again.
     if (reply.kind === "answer" || reply.kind === "smalltalk") {
       const first = tidy(reply.text);
       let text = first.text;
-      let detail = first.fixed.length ? `Removed ${first.fixed.join(", ")}.` : "Nothing to fix.";
+      const list = (items: string[]) => (lang === "pt" ? items.map(foundInPortuguese) : items).join(", ");
+      let detail = first.fixed.length ? t(`Removed ${list(first.fixed)}.`, `Removido: ${list(first.fixed)}.`) : t("Nothing to fix.", "Nada a corrigir.");
       const found = tells(text);
       if (found.length && cfg.live) {
         try {
@@ -323,13 +344,13 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
           const next = draft && !draft.leakBlocked && draft.reply.kind === reply.kind ? tidy(draft.reply.text).text : "";
           if (next && safeRewrite(text, next) && tells(next).length < found.length) {
             text = next;
-            detail = `Found ${found.join(", ")}. Rewritten once, facts unchanged.`;
+            detail = t(`Found ${list(found)}. Rewritten once, facts unchanged.`, `Encontrado: ${list(found)}. Reescrito uma vez, sem alterar os factos.`);
           } else {
-            detail = `Found ${found.join(", ")}. The rewrite changed too much, so the first version stays.`;
+            detail = t(`Found ${list(found)}. The rewrite changed too much, so the first version stays.`, `Encontrado: ${list(found)}. A reescrita mudou demasiado, por isso fica a primeira versão.`);
           }
         } catch (error) {
           console.error("Humanizer rewrite failed", error);
-          detail = `Found ${found.join(", ")}. The rewrite failed, so the first version stays.`;
+          detail = t(`Found ${list(found)}. The rewrite failed, so the first version stays.`, `Encontrado: ${list(found)}. A reescrita falhou, por isso fica a primeira versão.`);
         }
       }
       if (text) reply.text = text;
@@ -352,7 +373,8 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     outputTokens: usage.outputTokens,
     costMicroUsd: cost,
   });
-  await step("logged", "Logged", "ok", `Cost $${(cost / 1_000_000).toFixed(4)}. Saved for ${cfg.retentionDays} days.`);
+  const spentNow = `$${n((cost / 1_000_000).toFixed(4))}`;
+  await step("logged", "Logged", "ok", t(`Cost ${spentNow}. Saved for ${cfg.retentionDays} days.`, `Custo ${spentNow}. Guardado durante ${cfg.retentionDays} dias.`));
 
   reply.speak = await rememberForSpeech(env, reply.text);
   reply.trace = trace;
@@ -367,19 +389,22 @@ function openingFor(site: Bundle["site"], session: Session, lang: Lang = "en"): 
 }
 
 /** What the answer check decided, in words for the trace. */
-function guardVerdict(reply: Reply, leakBlocked: boolean): [TraceStep["status"], string] {
-  if (leakBlocked) return ["blocked", "The reply looked like the notes or instructions being read out. Replaced with a refusal."];
+function guardVerdict(reply: Reply, leakBlocked: boolean, lang: Lang = "en"): [TraceStep["status"], string] {
+  const t = (en: string, pt: string) => say(lang, en, pt);
+  if (leakBlocked) return ["blocked", t("The reply looked like the notes or instructions being read out. Replaced with a refusal.", "A resposta parecia reproduzir as notas ou as instruções. Foi substituída por uma recusa.")];
+  const count = reply.sources.length;
+  const ids = reply.sources.map((s) => s.id).join(", ");
   switch (reply.kind) {
     case "answer":
-      return ["ok", `${reply.sources.length} source${reply.sources.length === 1 ? "" : "s"} verified: ${reply.sources.map((s) => s.id).join(", ")}`];
+      return ["ok", t(`${count} source${count === 1 ? "" : "s"} verified: ${ids}`, `${count} ${count === 1 ? "fonte verificada" : "fontes verificadas"}: ${ids}`)];
     case "unknown":
-      return ["info", "No note covers this, or the answer had no valid source. One of the site's own \"I don't know\" lines shown."];
+      return ["info", t("No note covers this, or the answer had no valid source. One of the site's own \"I don't know\" lines shown.", "Nenhuma nota cobre isto, ou a resposta não tinha uma fonte válida. É mostrada uma das frases \"não sei\" do próprio site.")];
     case "off_limits":
-      return ["blocked", "Off limits. One of the site's own refusal lines shown, the model's wording discarded."];
+      return ["blocked", t("Off limits. One of the site's own refusal lines shown, the model's wording discarded.", "Fora dos limites. É mostrada uma das frases de recusa do próprio site, e o texto do modelo é descartado.")];
     case "contact":
-      return ["info", "A request for the owner. The site's own text shown: the assistant cannot act on its own."];
+      return ["info", t("A request for the owner. The site's own text shown: the assistant cannot act on its own.", "Um pedido para o dono. É mostrado o texto do próprio site: o assistente não pode agir sozinho.")];
     default:
-      return ["ok", "Small talk, capped at 200 characters, no facts"];
+      return ["ok", t("Small talk, capped at 200 characters, no facts", "Conversa de circunstância, limitada a 200 caracteres, sem factos")];
   }
 }
 
@@ -447,13 +472,15 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
 
   // Every demo action returns the full trace of what the server did, in order:
   // each step of the run, the model routing, and the model call with its cost.
-  const began = deps.now().getTime();
+  let mark = deps.now().getTime();
   const trace: TraceStep[] = [];
   const step = (label: string, status: TraceStep["status"], detail: string) => {
     // A step recorded in the same instant as the one before it has no time of its own to show.
-    const ms = deps.now().getTime() - began;
-    const last = trace[trace.length - 1];
-    trace.push({ id: `d${trace.length}`, label, status, detail, ms: replaying || last?.ms === ms ? 0 : ms });
+    // Each step shows the time since the step before it, so a wait is shown once, on the step that waited.
+    const at = deps.now().getTime();
+    const ms = replaying ? 0 : at - mark;
+    mark = at;
+    trace.push({ id: `d${trace.length}`, label, status, detail, ms });
   };
   // Steps of a run that already finished are listed afterwards, so they carry no timing.
   let replaying = false;
@@ -508,7 +535,7 @@ async function demoRoute(request: Request, env: Env, deps: Deps, bundle: Bundle,
     const result = await askData(env, deps, found, question);
     step(say(dl, "Model", "Modelo"), result.route.called ? "ok" : "info", routeNote(result.route, dl));
     if (result.ok) {
-      step(say(dl, "Check the query", "Verificar a consulta"), "ok", say(dl, `${result.spec!.measure} by ${result.spec!.groupBy}${result.spec!.market ? `, ${result.spec!.market} only` : ""}. Every field is one the table has.`, `${result.spec!.measure} por ${result.spec!.groupBy}${result.spec!.market ? `, só ${result.spec!.market}` : ""}. Todos os campos existem na tabela.`));
+      step(say(dl, "Check the query", "Verificar a consulta"), "ok", say(dl, `${result.spec!.measure}${result.spec!.groupBy === "none" ? ", one total" : ` by ${result.spec!.groupBy}`}${result.spec!.market ? `, ${result.spec!.market} only` : ""}. Every field is one the table has.`, `Medida ${result.spec!.measure}${result.spec!.groupBy === "none" ? ", um total" : `, agrupada por ${result.spec!.groupBy}`}${result.spec!.market ? `, só o mercado ${result.spec!.market}` : ""}. São os nomes das colunas da tabela, e todas existem.`));
       step(say(dl, "Run the query", "Correr a consulta"), "ok", say(dl, `Over ${found.rows.length} made-up rows. Returned ${result.rows!.length}.`, `Sobre ${found.rows.length} linhas inventadas. Devolveu ${result.rows!.length}.`));
       step(say(dl, "Write the answer", "Escrever a resposta"), "ok", say(dl, "Written by code from the result, so every number is exact.", "Escrita pelo código a partir do resultado, por isso todos os números são exatos."));
     } else {
@@ -780,7 +807,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
       repo: publicRepo(site.repo),
       maxMessageChars: cfg.maxMessageChars,
       retentionDays: cfg.retentionDays,
-      stack: activeStack(env),
+      stack: activeStack(env, lang),
       // The id of this visitor's access code, so the page's events and the Worker's line up.
       visitor: analyticsOn(env) ? session.code.id : undefined,
     });

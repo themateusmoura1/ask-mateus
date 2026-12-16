@@ -552,7 +552,7 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
       </footer>
       </div>
 
-      <Toaster dark={dark} position="top-center" />
+      <Toaster dark={dark} position="top-center" containerAriaLabel={tr("Notifications")} />
       <ContactDialog
         open={contactOpen}
         onOpenChange={setContactOpen}

@@ -1,6 +1,7 @@
 ---
 title: How to reach Sam
 source: Portfolio, Contact
+source_pt: Portefólio, Contacto
 url: https://example.com/sam
 keywords: contact, email, reach, call, book, meeting, talk, speak, message
 ---

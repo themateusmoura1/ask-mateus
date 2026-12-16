@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { settings } from "./config";
 import { humanizerSkill } from "./harness";
 import { claude } from "./providers";
-import { DRAFT_SCHEMA, systemPrompt, visitorContext, wrapVisitorText } from "./prompt";
+import { DRAFT_SCHEMA, systemPrompt, visitorContext, wrapVisitorText, portugueseNote } from "./prompt";
 import type { Bundle, CodeRecord, Deps, Draft, Env, Note, Usage, Lang } from "./types";
 
 export interface Asked {
@@ -63,7 +63,7 @@ export async function askClaude(
   if (lang === "pt") {
     system.push({
       type: "text",
-      text: 'The visitor has set the page to Portuguese. Write "answer" in European Portuguese as it is written in Portugal, never Brazilian Portuguese: "equipa", "utilizador", "ecrã", "contacto", "a fazer" and not "fazendo". Address the visitor formally and never with "tu". Keep the names of products, companies, tools and job titles as they are in the notes. Keep it as short and plain as you would in English, with no dashes. If the visitor writes in a language other than Portuguese, answer in that language instead.',
+      text: portugueseNote(bundle.site),
     });
   }
 

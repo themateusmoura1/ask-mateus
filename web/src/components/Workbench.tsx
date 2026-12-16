@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 const waiting = (): TraceStep[] => [{ id: "wait", label: "Starting", status: "running", detail: tr("Waiting for the server."), ms: 0 }];
 
-const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(4)}`;
+const usd = (micro: number) => { const text = `$${(micro / 1_000_000).toFixed(4)}`; return getLang() === "pt" ? text.replace(".", ",") : text; };
 
 /** Shows the server's steps one at a time, so the screen can keep pace with them. */
 function useReveal(total: number) {
@@ -269,7 +269,7 @@ function Answer({ answer }: { answer: DataAnswer }) {
             <TableHeader>
               <TableRow>
                 {answer.columns.map((c) => (
-                  <TableHead key={c} className="capitalize">
+                  <TableHead key={c}>
                     {c}
                   </TableHead>
                 ))}

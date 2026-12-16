@@ -28,7 +28,11 @@ export function setLang(next: Lang) {
   }
 }
 
-/** Portuguese as written in Portugal. */
+/**
+ * Portuguese as written in Portugal. A first name takes the article there
+ * ("o Rui", "do Rui", "ao Rui", "pelo Rui"), so the lines with
+ * {name} or {owner} carry it. The page does not know the owner's pronoun, so it is the masculine one.
+ */
 const PT: Record<string, string> = {
   // the gate
   "This is my assistant. It answers questions about my work from my own notes, and you can try live demos of agents I've built.":
@@ -38,7 +42,7 @@ const PT: Record<string, string> = {
   "Access code": "Código de acesso",
   Enter: "Entrar",
   "Conversations here are logged and {owner} can read them: your questions, the answers and which code you used. Logs are deleted after {days} days. Your IP address is not stored.":
-    "As conversas aqui ficam registadas e {owner} pode lê-las: as suas perguntas, as respostas e o código que usou. Os registos são apagados ao fim de {days} dias. O seu endereço IP não é guardado.",
+    "As conversas aqui ficam registadas e o {owner} pode lê-las: as suas perguntas, as respostas e o código que usou. Os registos são apagados ao fim de {days} dias. O seu endereço IP não é guardado.",
   " Page views, clicks and usage counts go to PostHog in the EU, with no cookie and none of what you type.":
     " As visitas, os cliques e as contagens de utilização vão para o PostHog na UE, sem cookies e sem nada do que escreve.",
   "Request sent": "Pedido enviado",
@@ -74,24 +78,25 @@ const PT: Record<string, string> = {
   "Listening. Tap the microphone to stop": "A ouvir. Toque no microfone para parar",
   "Stop listening": "Parar de ouvir",
   "Dictate your question": "Ditar a pergunta",
-  "Your request is with {name}. Waiting for a decision.": "O seu pedido chegou a {name}. A aguardar decisão.",
-  "{name} approved your request and will reply by email.": "{name} aprovou o seu pedido e responde por email.",
-  "{name} has replied to you by email.": "{name} já lhe respondeu por email.",
-  "{name} can't take this one right now.": "{name} não consegue tratar deste pedido agora.",
+  "Your request is with {name}. Waiting for a decision.": "O seu pedido chegou ao {name}. A aguardar decisão.",
+  "{name} approved your request and will reply by email.": "O {name} aprovou o seu pedido e responde por email.",
+  "{name} has replied to you by email.": "O {name} já lhe respondeu por email.",
+  "{name} can't take this one right now.": "O {name} não consegue tratar deste pedido agora.",
   "It answers only from a small knowledge base of projects and achievements that {name} wrote. It has no other facts.":
-    "Responde apenas a partir de uma pequena base de conhecimento de projetos e resultados que {name} escreveu. Não tem outros factos.",
+    "Responde apenas a partir de uma pequena base de conhecimento de projetos e resultados que o {name} escreveu. Não tem outros factos.",
   "Every answer links its source. A check in code, separate from the model, drops any answer that has none.":
     "Cada resposta indica a fonte. Uma verificação em código, separada do modelo, elimina qualquer resposta sem fonte.",
   "If the notes don't cover your question it says so, and offers a way to ask {name} directly.":
-    "Se as notas não cobrem a sua pergunta, diz isso mesmo e dá-lhe uma forma de perguntar diretamente a {name}.",
+    "Se as notas não cobrem a sua pergunta, diz isso mesmo e dá-lhe uma forma de perguntar diretamente ao {name}.",
   "It can't send, book or promise anything. A request to talk waits until {name} approves it.":
-    "Não envia, não marca e não promete nada. Um pedido de conversa fica à espera até {name} o aprovar.",
+    "Não envia, não marca e não promete nada. Um pedido de conversa fica à espera até o {name} o aprovar.",
   "Conversations are logged and {name} can read them. Logs are deleted after {days} days.":
-    "As conversas ficam registadas e {name} pode lê-las. Os registos são apagados ao fim de {days} dias.",
-  "Ask about {name}": "Pergunte sobre {name}",
+    "As conversas ficam registadas e o {name} pode lê-las. Os registos são apagados ao fim de {days} dias.",
+  "Ask about {name}": "Pergunte sobre o {name}",
   "Live demos": "Demos ao vivo",
   "Come check out the agents I've built": "Venha ver os agentes que construí",
   "Come check out the agents I've built here": "Venha ver aqui os agentes que construí",
+  Notifications: "Notificações",
   "Sound off": "Som desligado",
   "Sound on": "Som ligado",
   "Captions on": "Legendas ligadas",
@@ -102,7 +107,7 @@ const PT: Record<string, string> = {
   "You asked: {question}": "Perguntou: {question}",
   "Source:": "Fonte:",
   "Open the live demo": "Abrir a demo ao vivo",
-  "Talk to the real {name}": "Falar diretamente com {name}",
+  "Talk to the real {name}": "Falar diretamente com o {name}",
   "Questions to start with": "Perguntas para começar",
   "Stub mode: no model key is set, so answers are quoted from the notes by keyword match.":
     "Modo de teste: não há chave de modelo, por isso as respostas são citadas das notas por palavras-chave.",
@@ -118,7 +123,7 @@ const PT: Record<string, string> = {
 
   // the contact form
   "The assistant can't speak for {name} or book anything. Your request is read by {name}, who replies by email.":
-    "O assistente não fala em nome de {name} nem marca nada. O seu pedido é lido por {name}, que responde por email.",
+    "O assistente não fala em nome do {name} nem marca nada. O seu pedido é lido pelo {name}, que responde por email.",
   "Your email": "O seu email",
   "Why you'd like to talk": "Porque quer falar",
   Cancel: "Cancelar",
@@ -146,6 +151,8 @@ const PT: Record<string, string> = {
   Model: "Modelo",
   "Daily budget": "Orçamento diário",
   "Answer check": "Verificação da resposta",
+  Humanizer: "Humanizador",
+  Demo: "Demo",
   Voice: "Voz",
   "Asking the voice model to read the answer aloud.": "A pedir ao modelo de voz que leia a resposta em voz alta.",
   "{reason}. The words stay on screen.": "{reason}. As palavras ficam no ecrã.",
@@ -162,7 +169,7 @@ const PT: Record<string, string> = {
   "Finds a company, researches it and scores it.": "Encontra uma empresa, pesquisa-a e dá-lhe uma pontuação.",
   "Scores a lead and drafts the email.": "Pontua um contacto e escreve o rascunho do email.",
   Working: "A trabalhar",
-  "{agent} score": "Pontuação de {agent}",
+  "{agent} score": "{agent}: pontuação",
   "{points} of {max}": "{points} de {max}",
   "of {max}": "de {max}",
   "Score {value} of {max}": "Pontuação {value} de {max}",
@@ -173,7 +180,7 @@ const PT: Record<string, string> = {
   "Stopped: {title}": "Parou: {title}",
   "a check failed": "uma verificação falhou",
   "No draft is written for a company that fails a check.": "Não se escreve rascunho para uma empresa que falha uma verificação.",
-  "{from} hands over to {to}": "{from} passa o trabalho a {to}",
+  "{from} hands over to {to}": "Passagem de {from} para {to}",
   "Draft email": "Rascunho de email",
   To: "Para",
   Subject: "Assunto",
@@ -210,14 +217,14 @@ const PT: Record<string, string> = {
   "Every step the server takes for this run, as it happens.": "Cada passo do servidor nesta execução, à medida que acontece.",
   "That didn't work": "Não resultou",
   "Its job ends here. It never drafts or sends. Open {agent} to watch what happens next.":
-    "O trabalho dele acaba aqui. Nunca escreve nem envia. Abra {agent} para ver o que acontece a seguir.",
+    "O trabalho dele acaba aqui. Nunca escreve nem envia. Para ver o que acontece a seguir, abra {agent}.",
   "the outreach agent": "o agente de contacto",
   "Watch it work": "Ver a trabalhar",
   "Show {name}": "Mostrar {name}",
   Agents: "Agentes",
   "Swipe to see the others. Tap one to watch it work.": "Deslize para ver os outros. Toque num para o ver a trabalhar.",
   "The agents didn't load. Reload the page.": "Os agentes não carregaram. Recarregue a página.",
-  "Agents {name} built": "Agentes que {name} construiu",
+  "Agents {name} built": "Agentes que o {name} construiu",
   "Pick one and watch it work.": "Escolha um e veja-o a trabalhar.",
   "The companies and numbers are made up, and nothing is sent.": "As empresas e os números são inventados, e nada é enviado.",
   "All the data is made up.": "Todos os dados são inventados.",

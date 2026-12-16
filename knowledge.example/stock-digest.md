@@ -1,6 +1,7 @@
 ---
 title: The weekly stock digest
 source: Portfolio, Projects
+source_pt: Portefólio, Projetos
 url: https://example.com/sam/stock-digest
 keywords: built, project, projects, stock, digest, weekly, report, inventory, slack, summary
 ---

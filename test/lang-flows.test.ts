@@ -92,6 +92,10 @@ describe("the client agent in Portuguese", () => {
     expect(block(data, "draft")).toMatchObject({ label: "Rascunho da resposta", to: "compras@hotel-miradouro.example" });
     expect(data.draft.body).toMatch(/^Bom dia,/);
     expect(labels(data).at(-1)).toBe("Ponto de aprovação");
+    expect(data.trace.at(-1).detail).toContain("por isso o agente para.");
+    // The same words as the two personal assistants use, not the English one.
+    expect(data.trace[0]).toMatchObject({ label: "Espaço de trabalho", detail: "O espaço de trabalho da Oficina Norte (inventada). Um espaço de trabalho por cliente: os seus dados, as suas ligações, nada partilhado com outro cliente." });
+    expect(JSON.stringify(data)).not.toMatch(/[Ww]orkspace|pára/);
     expect(data.needsDecision).toBe(true);
     expectNoEnglish(data);
   });
@@ -112,7 +116,7 @@ describe("the client agent in Portuguese", () => {
     const yes = await decide("approve");
     expect(yes.record).toMatchObject({ decision: "approve" });
     expect(yes.trace.map((s: any) => [s.label, s.status])).toEqual([["Registo de aprovação", "ok"], ["Enviar", "ok"]]);
-    expect(yes.trace[0].detail).toMatch(/^Aprovado por uma pessoa\. Registo AP-[0-9A-F]{8}, ligado a uma impressão digital/);
+    expect(yes.trace[0].detail).toMatch(/^Aprovado por uma pessoa\. Registo AP-[0-9A-F]{8}, ligado a um identificador único do destinatário, do assunto e do texto/);
     const no = await decide("reject");
     expect(no.record.covers).toBe(yes.record.covers);
     expect(no.trace[0].detail).toMatch(/^Rejeitado por uma pessoa/);
@@ -151,12 +155,32 @@ describe("the builder and the reviewer in Portuguese", () => {
     ]);
     expect(first.items[1].note).toBe("Retirar o ponto de exclamação.");
     expect(second.items.every((i: any) => i.pass)).toBe(true);
-    expect(block(data, "handover").text).toBe("Revisor devolve 3 correções. Quem as recebe: Construtor");
+    expect(block(data, "handover").text).toBe("O Revisor devolve 3 correções ao Construtor");
     expect(data.blocks.at(-1)).toMatchObject({ title: "Concluído", text: "Foi precisa uma ronda de correções." });
     expect(labels(data)).toEqual(expect.arrayContaining(["Construtor: começar", "Modelo: Construtor escreve", "Revisor: começar do zero", "Revisor: verificar com a lista", "Construtor: corrigir", "Revisor: verificar outra vez", "Concluído"]));
     expect(data.trace.find((s: any) => s.label === "Revisor: verificar com a lista").detail).toBe("3 de 5 pontos falharam. O trabalho volta para trás.");
     expectNoEnglish(data);
     expectNoEnglish(await run(world(), "review", "t-empty", pt));
+  });
+
+  it("writes one correction and one failing item in the singular, in both languages", async () => {
+    // The reviewer model fails the last item twice. Everything else passes.
+    const says = (body: any) => (String(body.system).includes("reviewer agent") ? { items: [0, 1, 2, 3, 4].map((i) => ({ pass: i !== 4, note: i === 4 ? "x" : "" })) } : { output: "A fotografia tem mais de 10 MB. Escolha uma mais pequena." });
+    const other = await run(world({ env: LIVE, modelSays: says }), "review", "t-upload", pt);
+    expect(block(other, "handover").text).toBe("O Revisor devolve 1 correção ao Construtor");
+    expect(other.trace.find((s: any) => s.label === "Revisor: verificar outra vez").detail).toBe("1 ponto ainda falha. O trabalho não está concluído e voltaria para trás outra vez.");
+    const en = await run(world({ env: LIVE, modelSays: says }), "review", "t-upload");
+    expect(block(en, "handover").text).toBe("Reviewer sends 1 correction back to Builder");
+    expect(en.trace.find((s: any) => s.label === "Reviewer: check again").detail).toBe("1 item still fails. The work is not done and would go back again.");
+  });
+
+  it("tells the reviewer that the task's own words are allowed", async () => {
+    const w = world({ env: LIVE, modelSays: (body: any) => (String(body.system).includes("reviewer agent") ? { items: [0, 1, 2, 3, 4].map(() => ({ pass: true, note: "" })) } : { output: "This photo is over 10 MB. Choose a smaller one." }) });
+    await run(w, "review", "t-upload");
+    const system = String(w.modelCalls()[1].body.system);
+    expect(system).toContain("A word, number or unit that appears in the task is allowed in the work, and is never jargon or a technical code.");
+    expect(system).toContain("Judge only against the items of this list");
+    expect(JSON.stringify(w.modelCalls()[1].body.messages)).toContain("over 10 MB");
   });
 
   it("counts the Portuguese words in code when the model writes in Portuguese", async () => {

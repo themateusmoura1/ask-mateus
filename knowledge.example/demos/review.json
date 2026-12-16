@@ -147,6 +147,8 @@
         }
       }
     ],
-    "role": "Um agente constrói. Outro agente revê com uma lista fixa antes de o trabalho chegar a uma pessoa."
+    "role": "Um agente constrói. Outro agente revê com uma lista fixa antes de o trabalho chegar a uma pessoa.",
+    "reviewerSubject": "O Revisor",
+    "builderTarget": "ao Construtor"
   }
 }

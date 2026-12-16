@@ -47,7 +47,7 @@ Search embeds each `## ` section of each note once (`text-embedding-3-small`, 25
 
 Each session has its own Durable Object (`SessionRoom` in `src/live.ts`), named after the session id in the signed cookie. The browser holds one hibernating WebSocket to it for trace steps and request updates. Each reply also carries its finished trace, so the page works without the socket.
 
-The voice is ElevenLabs when `ELEVENLABS_API_KEY` is set, in the voice named by `ELEVENLABS_VOICE_ID` (or `ELEVENLABS_VOICE_ID_PT` and `ELEVENLABS_MODEL_PT` when the page is in Portuguese), and OpenAI text to speech (`gpt-4o-mini-tts`) otherwise. The browser can only ask `/api/speak/<id>` for a reply the Worker wrote in the last ten minutes, within a daily character cap. Without either key the browser's own voice speaks. Set `SPOKEN_ANSWERS` to `off` in `wrangler.jsonc` and the site shows its answers without speaking them: the Sound and Captions buttons go, and asking by voice still works.
+The voice is ElevenLabs when `ELEVENLABS_API_KEY` is set, in the voice named by `ELEVENLABS_VOICE_ID` (or `ELEVENLABS_VOICE_ID_PT` and `ELEVENLABS_MODEL_PT` when the page is in Portuguese), and OpenAI text to speech (`gpt-4o-mini-tts`) otherwise. The browser can only ask `/api/speak/<id>` for a reply the Worker wrote in the last ten minutes, within a daily character cap. Without either key the browser's own voice speaks. Set `SPOKEN_ANSWERS` to `off` in `wrangler.jsonc` and the site shows its answers without speaking them: the Sound and Captions buttons go, asking by voice still works, and the OpenAI line in the page's stack list drops its second sentence.
 
 In my deployment the Worker holds no provider key. Model calls go through Cloudflare AI Gateway, which stores the keys. The Worker shows the gateway one token from Cloudflare Secrets Store, and tags each assistant call with the id of the access code that made it, never its label. The gateway address contains the account id, so it is the Worker secret `AI_GATEWAY_URL`.
 
@@ -94,7 +94,7 @@ Each demo is a JSON file in `knowledge/demos/` (made-up ones in `knowledge.examp
 
 - `src/demo.ts` is a scored pipeline. One agent scores a case against a rubric, counting only cited points and capping each criterion, then hands it to a second agent that drafts a reply. In the example these are a Checker and a Writer handling book returns.
 - `src/flow-demo.ts` runs four flows: a company assistant that hands a task to a colleague's agent, a client agent that stops for your Approve or Reject, a support agent that hands over to a person when no article fits, and a builder with a separate reviewer.
-- `web/src/lib/i18n.ts` holds the page's words in English and Portuguese. A switch at the top right picks one. The page sends its language in the `x-lang` header, and the server's greeting, fixed wording and answers follow it. `_site.json` and each demo file can carry Portuguese text under `pt`.
+- `web/src/lib/i18n.ts` holds the page's words in English and Portuguese. A switch at the top right picks one. The page sends its language in the `x-lang` header, and the server's greeting, fixed wording and answers follow it. The step details in the trace, the source line under an answer and the stack list follow it too. `_site.json` and each demo file can carry Portuguese text under `pt`, and a note can carry its source line in Portuguese as `source_pt`.
 - `src/audit-demo.ts` runs the automation audit. It looks at how one team spends its week and says what to build for each process and what to measure. The model only judges how much reasoning a process needs. Code picks the tool, the approval rule and the estimates.
 - `src/office-demo.ts` runs two personal assistants for people who aren't technical. The invoice assistant lists the day's invoices each evening and sends them to the accountant only after the owner says yes: the recipient is fixed in code, the approval covers the exact list, and an invoice that was listed but not sent can't drop out. The restaurant assistant reads a work phone it can never send on, sorts what came in by urgency in code and drafts replies for the owner to copy.
 - `src/data-demo.ts` is a data agent. The model turns a question into a fixed query description, and code checks and runs it, then writes the answer and the SQL, so the model never writes a number.
@@ -239,7 +239,7 @@ The real notes live in `knowledge/`, which is git-ignored. They are uploaded to 
 
 1. Copy `knowledge.example/` to `knowledge/`.
 2. Edit `_site.json`: the site title, your name, the greeting, the starter questions and your links.
-3. Write one Markdown file per topic. The header needs `title`, `source` and `url`; `keywords` only help the stub matcher. Lines starting with `TODO` are left out.
+3. Write one Markdown file per topic. The header needs `title`, `source` and `url`; `source_pt` is the source line for Portuguese visitors and is optional; `keywords` only help the stub matcher. Lines starting with `TODO` are left out.
 4. Optional: add demos in `knowledge/demos/`, copying the shapes in `knowledge.example/demos/`.
 5. Run `npm run knowledge:push`, or `npm run knowledge:push -- --remote` for the deployed Worker.
 

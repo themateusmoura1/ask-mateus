@@ -93,6 +93,23 @@ export function tells(text: string): string[] {
   return [...new Set(found)];
 }
 
+/** What tidy() and tells() found, named in Portuguese for the trace of a Portuguese visitor. */
+const FOUND_PT: Record<string, string> = {
+  formatting: "formatação",
+  dashes: "travessões",
+  "a staged opener": "uma abertura ensaiada",
+  "a sign-off": "uma despedida",
+  "exclamation marks": "pontos de exclamação",
+  "a not-just contrast": 'um contraste "não só"',
+  "a not-X-but-Y contrast": 'um contraste "não é X, é Y"',
+  "a stock phrase": "uma frase feita",
+  "an inflated word": "uma palavra empolada",
+  "inflated importance": "importância empolada",
+  "stacked hedges": "ressalvas a mais",
+  "a dash": "um travessão",
+};
+export const foundInPortuguese = (what: string): string => FOUND_PT[what] ?? what;
+
 /** A rewrite may reword. It may not add a number the first version did not have, or grow much. */
 export function safeRewrite(before: string, after: string): boolean {
   if (!after.trim()) return false;

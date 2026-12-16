@@ -23,7 +23,8 @@
     "What were sales by market?",
     "What is the return on ad spend by market?",
     "Show revenue month on month",
-    "How many orders in Spain over the last 3 months?"
+    "How many orders in Spain over the last 3 months?",
+    "How many people work at the company?"
   ],
   "rows": [
     {
@@ -163,7 +164,8 @@
       "Quais foram as vendas por mercado?",
       "Qual é o retorno do investimento em anúncios por mercado?",
       "Mostre a receita mês a mês",
-      "Quantas encomendas em Espanha nos últimos 3 meses?"
+      "Quantas encomendas em Espanha nos últimos 3 meses?",
+      "Quantas pessoas trabalham na empresa?"
     ]
   }
 }

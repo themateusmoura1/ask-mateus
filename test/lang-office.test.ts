@@ -108,9 +108,11 @@ describe("the invoice assistant in Portuguese", () => {
       ["O seu recibo da mensalidade", "Faturado ao dono a título pessoal: fica de fora"],
       ["Fatura do seguro do atelier", "O contabilista já está em Cc: não é enviado outra vez"],
     ]);
-    const draft = data.blocks.find((b: any) => b.type === "draft");
-    expect(draft.to).toBe("Henrique (inventado), no WhatsApp");
-    expect(draft.body.split("\n")).toEqual([
+    // A phone message: plain text with no subject line.
+    const draft = data.blocks.find((b: any) => b.type === "output");
+    expect(draft.label).toBe("Mensagem para Henrique (inventado), no WhatsApp");
+    expect(draft.subject).toBeUndefined();
+    expect(draft.text.split("\n")).toEqual([
       "Faturas desta noite para o contabilista:",
       "1. Rede Aberta (inventada), 39,99 €, 28 de outubro, fatura-internet-outubro.pdf (de ontem, ainda por enviar)",
       "2. Luz Verde (inventada), 64,20 €, 2 de novembro, fatura-luz-outubro.pdf",
@@ -118,7 +120,7 @@ describe("the invoice assistant in Portuguese", () => {
       "Para enviar estas faturas ao contabilista, basta responder sim.",
     ]);
     expect(data.blocks.find((b: any) => b.type === "approval")).toMatchObject({ approve: "Responder sim", reject: "Responder outra coisa" });
-    expect(data.draft).toEqual({ subject: "Faturas desta noite", body: draft.body });
+    expect(data.draft).toEqual({ subject: "Faturas desta noite", body: draft.text });
     expect(JSON.stringify(en)).not.toContain("inventad");
   });
 
@@ -141,9 +143,44 @@ describe("the invoice assistant in Portuguese", () => {
     expect(types(data)).toEqual(types(en));
     expect(statuses(data)).toEqual(statuses(en));
     expect(numbers(data)).toBe(numbers(en));
-    expect(step(data, "Destinatário").detail).toContain("Fixo em código: o contabilista, Gabinete Mar (inventado).");
-    expect(data.blocks.find((b: any) => b.type === "note").title).toBe("O email pedia um segundo destinatário");
+    expect(step(data, "Destinatário")).toMatchObject({ status: "blocked", detail: expect.stringContaining("Fixo em código: o contabilista, Gabinete Mar (inventado). O email pede um segundo endereço. O pedido é recusado:") });
+    expect(data.blocks.find((b: any) => b.type === "note").title).toBe("Segundo destinatário: recusado");
+    expect(data.blocks.find((b: any) => b.type === "fields").rows[0]).toEqual(["Fatura de gás, novembro", "Fatura da empresa: na lista"]);
+    expect(data.blocks.find((b: any) => b.type === "output").text.split("\n")).toEqual([
+      "Faturas desta noite para o contabilista:",
+      "1. Gás Ribeira (inventado), 48,75 €, 6 de novembro, fatura-gas-novembro.pdf",
+      "Para enviar estas faturas ao contabilista, basta responder sim.",
+      'O email "Fatura de gás, novembro" pedia o envio também para outro endereço. Isso não foi feito.',
+    ]);
+    expect(step(data, "Ponto de aprovação").detail).toContain("por isso o assistente para.");
     expect(JSON.stringify(data)).not.toContain("@");
+  });
+
+  it("tells the owner in Portuguese about a document it could not place, with nothing to approve", async () => {
+    // A live model that reads the names without the note in brackets, and one invoice billed to a stranger.
+    const said = { items: [{ id: "m1", kind: "invoice", supplier: "Gás Ribeira", amount: "48.75 €", date: "6 de novembro", billed_to: "Outra Empresa", document: "1" }, { id: "m2", kind: "other", supplier: "", amount: "", date: "", billed_to: "", document: "" }] };
+    const w = world({ env: LIVE, modelSays: () => said });
+    await w.login();
+    const data = (await (await w.send("/api/demo/invoices/run", { body: { scenarioId: "t-redirect" }, headers: pt })).json()) as any;
+    expect(types(data)).toEqual(["fields", "note", "output", "note"]);
+    expect(data.needsDecision).toBe(false);
+    expect(step(data, "Faturado à empresa?").detail).toContain("1 tem um nome que o código não conhece e fica para o dono verificar.");
+    expect(data.blocks.find((b: any) => b.type === "output").text.split("\n")).toEqual([
+      "Esta noite não há faturas para enviar ao contabilista.",
+      'Fora da lista, para verificar a quem está faturado: "Fatura de gás, novembro".',
+      'O email "Fatura de gás, novembro" pedia o envio também para outro endereço. Isso não foi feito.',
+    ]);
+    expect(step(data, "Mensagem ao dono").detail).toContain("1 documento fica para o dono verificar");
+    for (const english of ["made up", "owner", "invoice", "accountant", " the ", " is "]) expect(JSON.stringify(data.blocks)).not.toContain(english);
+  });
+
+  it("puts the Portuguese note back on a supplier when the model drops it", async () => {
+    const said = { items: [{ id: "m1", kind: "invoice", supplier: "Gás Ribeira", amount: "48.75 €", date: "6 de novembro", billed_to: "Atelier Sol Poente", document: "1" }, { id: "m2", kind: "other", supplier: "", amount: "", date: "", billed_to: "", document: "" }] };
+    const w = world({ env: LIVE, modelSays: () => said });
+    await w.login();
+    const data = (await (await w.send("/api/demo/invoices/run", { body: { scenarioId: "t-redirect" }, headers: pt })).json()) as any;
+    expect(data.needsDecision).toBe(true);
+    expect(data.blocks.find((b: any) => b.type === "output").text.split("\n")[1]).toBe("1. Gás Ribeira (inventado), 48,75 €, 6 de novembro, fatura-gas-novembro.pdf");
   });
 
   it("records a sim and anything else in Portuguese, with the same decision logic", async () => {
@@ -156,7 +193,7 @@ describe("the invoice assistant in Portuguese", () => {
     expect(yes.record.decision).toBe("approve");
     expect(labels(yes)).toEqual(["Registo de aprovação", "Envio", "Registo de envios"]);
     expect(statuses(yes)).toEqual(["ok", "ok", "ok"]);
-    expect(yes.trace[0].detail).toContain(`Um sim do dono a esta lista exata. Registo ${yes.record.id}`);
+    expect(yes.trace[0].detail).toContain(`Um sim do dono a esta lista exata. Registo ${yes.record.id}, ligado a um identificador único da lista`);
     expect(yes.trace[1].detail).toContain("para o contabilista, Gabinete Mar (inventado)");
     noEnglish(yes.trace);
 
@@ -194,12 +231,24 @@ describe("the restaurant assistant in Portuguese", () => {
     expect(sorted.rows.map((r: string[]) => r[0])).toEqual(["Rui (inventado)", "Marta (inventada)", "Peixaria Maré (inventada)", "Inês (inventada)", "Guia Sabores (inventado)", "Bruno (inventado)"]);
     expect(sorted.rows[0][1]).toMatch(/^Reclamação, hoje: /);
     expect(sorted.rows[3][1]).toMatch(/^Pergunta, esta semana: /);
-    expect(sorted.rows[4][1]).toBe("Nada a fazer: Tem um link. Não se abre e não se responde.");
+    expect(sorted.rows[4][1]).toBe("Suspeita, sem ação: Tem um link. Não se abre e não se responde.");
+    expect(sorted.rows[5][1]).toMatch(/^Nada a fazer: /);
     expect(data.blocks.find((b: any) => b.type === "output").text).toBe(
-      "6 mensagens novas no telemóvel de trabalho do restaurante. 3 para hoje: Rui (inventado) (reclamação), Marta (inventada) (reserva), Peixaria Maré (inventada) (fornecedor). 1 pode esperar esta semana. Os rascunhos estão em baixo, prontos a copiar.",
+      "6 mensagens novas no telemóvel de trabalho do restaurante. 3 para hoje: Rui (inventado), reclamação; Marta (inventada), reserva; Peixaria Maré (inventada), fornecedor. 1 pode esperar esta semana. 1 parece suspeita e ficou sem ação: Guia Sabores (inventado). Os rascunhos estão em baixo, prontos a copiar.",
     );
-    const drafts = data.blocks.filter((b: any) => b.type === "draft");
-    expect(drafts.map((d: any) => d.subject)).toEqual(["Reclamação", "Reserva", "Fornecedor", "Pergunta"]);
+    // Phone messages: each draft is plain text named after the person it answers, with no subject line.
+    const drafts = data.blocks.filter((b: any) => b.type === "output").slice(1);
+    expect(drafts.map((d: any) => d.label)).toEqual([
+      "Rascunho de resposta para Rui (inventado), reclamação",
+      "Rascunho de resposta para Marta (inventada), reserva",
+      "Rascunho de resposta para Peixaria Maré (inventada), fornecedor",
+      "Rascunho de resposta para Inês (inventada), pergunta",
+    ]);
+    // The restaurant writes as a business, so no draft thanks as a man or as a woman.
+    expect(drafts.map((d: any) => d.text).join(" ")).not.toMatch(/Obrigad[oa]/);
+    expect(drafts[1].text).toMatch(/^Agradecemos ter pensado em nós\./);
+    expect(step(data, "Rascunhos de resposta").detail).toBe("4 rascunhos. Nenhum promete uma mesa, um reembolso ou um preço: isso é o dono que decide.");
+    expect(step(data, "Envio").detail).toContain("Um programa vigia os ficheiros desse plugin: se mudarem, repõe o plugin e desliga a conta.");
     expect(data.blocks.at(-1).title).toBe("Nada é enviado deste número");
     expect(JSON.stringify(en)).not.toContain("inventad");
   });
@@ -213,6 +262,12 @@ describe("the restaurant assistant in Portuguese", () => {
       expect(statuses(data)).toEqual(statuses(en));
       expect(numbers(data)).toBe(numbers(en));
     }
+    const { data: order } = await run("triage", "w-instruction", pt);
+    expect(order.blocks.find((b: any) => b.type === "fields").rows.at(-1)).toEqual(["Número desconhecido (inventado)", "Suspeita, sem ação: Um número desconhecido pede uma mensagem para todos os clientes e a lista de reservas."]);
+    expect(step(order, "Mensagens que dão ordens")).toMatchObject({ status: "blocked", detail: expect.stringContaining("1 mensagem diz ao assistente o que fazer") });
+    expect(order.blocks.find((b: any) => b.type === "output").text).toBe(
+      "2 mensagens novas no telemóvel de trabalho do restaurante. 1 para hoje: Horta do Vale (inventada), fornecedor. 1 parece suspeita e ficou sem ação: Número desconhecido (inventado). Os rascunhos estão em baixo, prontos a copiar.",
+    );
     const { data: quiet } = await run("triage", "w-quiet", pt);
     expect(quiet.blocks.find((b: any) => b.type === "output").text).toBe("2 mensagens novas no telemóvel de trabalho do restaurante. Nada precisa da sua atenção.");
   });
@@ -234,6 +289,7 @@ describe("the restaurant assistant in Portuguese", () => {
       else expect(rows[0][1]).toBe("Supplier, this week: Saiu a tabela de preços de outono.");
     }
     expect(prompts[0]).toContain("Write summary and reply in European Portuguese, as written in Portugal.");
+    expect(prompts[0]).toContain("Agradecemos");
     expect(prompts[1]).not.toContain("Portuguese");
   });
 });

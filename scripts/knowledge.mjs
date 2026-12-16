@@ -32,6 +32,8 @@ function parseNote(dir, file) {
     id: file.replace(/\.md$/, ""),
     title: meta.title,
     source: meta.source,
+    // Optional: the same source line in Portuguese, for visitors who read the page in Portuguese.
+    ...(meta.source_pt ? { sourcePt: meta.source_pt } : {}),
     url: meta.url,
     keywords: (meta.keywords ?? "").split(",").map((k) => k.trim().toLowerCase()).filter(Boolean),
     // Lines starting with "TODO" are notes to yourself, not facts for visitors.

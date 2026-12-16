@@ -35,7 +35,7 @@ describe("the page in Portuguese", () => {
     const reply = (await res.json()) as any;
     expect(reply.kind).toBe("contact");
     expect(reply.text).toBe(fixed(BUNDLE.site, "pt").contact);
-    expect(reply.text).toMatch(/^Para chegar a Sam/);
+    expect(reply.text).toMatch(/^Para falar com Sam/);
   });
 
   it("uses the Portuguese lines when an answer has no source", () => {

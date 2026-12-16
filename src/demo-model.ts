@@ -133,7 +133,7 @@ export async function writeDraft(env: Env, deps: Deps, demo: Demo, run: DemoRun)
   const length = tier === "strong" ? "Write 90 to 140 words. Open with the most specific fact. Include the one idea for the meeting." : "Write at most 60 words. One fact, one offer, one question.";
   const system =
     `You write one outreach email for this offering: ${demo.offering ?? "the sender's service"}\n\n` +
-    `Use only the facts you are given. Each has a source. Do not add facts, names, numbers, prices, links or email addresses. ` +
+    `Use only the facts you are given. Each has a source. Do not add facts, names, numbers, prices, links or email addresses. Never mention your research, your notes or a score. ` +
     `Plain words, short sentences, no buzzwords, no dashes. ${length}\n` +
     `End the body after the last sentence. No sign-off, no name, no company name and no signature.` +
     (demo.lang === "pt" ? " Write the subject and the body in European Portuguese as written in Portugal, in the formal register and never with \"tu\". Keep product and company names in English. No dashes." : "");

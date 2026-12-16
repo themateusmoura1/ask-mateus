@@ -90,12 +90,12 @@
   ],
   "pt": {
     "title": "Um agente de cliente, com o ponto de aprovação",
-    "intro": "É assim que um agente trabalha para um cliente. Chega um email, o agente retira os dados, regista-os com a ferramenta do próprio cliente e escreve o rascunho de uma resposta. Depois pára, e só a aprovação de uma pessoa envia alguma coisa.",
+    "intro": "É assim que um agente trabalha para um cliente. Chega um email, o agente retira os dados, regista-os com a ferramenta do próprio cliente e escreve o rascunho de uma resposta. Depois para, e só a aprovação de uma pessoa envia alguma coisa.",
     "disclaimer": "Uma recriação que funciona. A Oficina Norte (inventada), os remetentes e os emails são todos inventados, e nada é enviado.",
     "company": "Oficina Norte (inventada)",
     "tool": {
       "name": "registo de trabalhos",
-      "workspace": "O workspace da Oficina Norte (inventada)"
+      "workspace": "O espaço de trabalho da Oficina Norte (inventada)"
     },
     "fields": [
       {

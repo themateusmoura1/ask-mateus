@@ -53,7 +53,7 @@ export interface FixedWords {
 
 export function fixed(site: Site, lang: Lang = "en"): FixedWords {
   const { firstName: name, pronoun } = site;
-  if (lang === "pt") return fixedPt(name);
+  if (lang === "pt") return fixedPt(site);
   return {
     unknown: [
       `I'm not sure about that one. ${name} is the right person to ask, and "Talk to the real ${name}" below reaches ${pronoun}.`,
@@ -77,28 +77,41 @@ export function fixed(site: Site, lang: Lang = "en"): FixedWords {
   };
 }
 
+/**
+ * In Portuguese from Portugal a first name takes an article: "o Rui", "do Rui",
+ * "ao Rui", "pelo Rui". Which one follows the site's pronoun. With "them"
+ * the name stays bare, which is also correct.
+ */
+export function ptName(site: { firstName: string; pronoun: string }) {
+  const name = site.firstName;
+  if (site.pronoun === "him") return { o: `o ${name}`, O: `O ${name}`, de: `do ${name}`, a: `ao ${name}`, por: `pelo ${name}` };
+  if (site.pronoun === "her") return { o: `a ${name}`, O: `A ${name}`, de: `da ${name}`, a: `à ${name}`, por: `pela ${name}` };
+  return { o: name, O: name, de: `de ${name}`, a: `a ${name}`, por: `por ${name}` };
+}
+
 /** The same wording in Portuguese from Portugal. The button it points to is "Falar diretamente com". */
-function fixedPt(name: string): FixedWords {
+function fixedPt(site: Site): FixedWords {
+  const n = ptName(site);
   return {
     unknown: [
-      `Não tenho a certeza sobre isso. ${name} é a pessoa certa para responder, e o botão "Falar diretamente com ${name}" abaixo serve para isso.`,
-      `Não sei, e prefiro não adivinhar. Pergunte diretamente a ${name} com o botão abaixo.`,
-      `Isso não aparece no que ${name} me contou. Pode perguntar diretamente com o botão abaixo.`,
-      `Não sei ao certo, por isso não vou inventar. ${name} pode responder a essa pergunta. O botão abaixo serve para isso.`,
-      `Ainda não tenho resposta para isso. Envie a pergunta a ${name} com o botão abaixo e recebe uma resposta a sério.`,
+      `Não tenho a certeza sobre isso. ${n.O} é a pessoa certa para responder, e o botão "Falar diretamente com ${n.o}" abaixo serve para isso.`,
+      `Não sei, e prefiro não adivinhar. Pergunte diretamente ${n.a} com o botão abaixo.`,
+      `Isso não aparece no que ${n.o} me contou. Pode perguntar diretamente com o botão abaixo.`,
+      `Não sei ao certo, por isso não vou inventar. ${n.O} pode responder a essa pergunta. O botão abaixo serve para isso.`,
+      `Ainda não tenho resposta para isso. Envie a pergunta ${n.a} com o botão abaixo e recebe uma resposta a sério.`,
     ],
     off_limits: [
-      `Nesse assunto não entro. Pergunte-me sobre o trabalho de ${name} e posso ajudar.`,
-      `Essa fica de fora. Estou aqui para perguntas sobre o trabalho de ${name} e como foi feito.`,
-      `Aqui não posso ajudar com isso. Experimente perguntar pelos projetos, pelos agentes ou pelo percurso de ${name}.`,
-      `Fico pelo trabalho de ${name}, por isso deixo essa de lado. O que quer saber sobre o trabalho?`,
+      `Nesse assunto não entro. Pergunte-me sobre o trabalho ${n.de} e posso ajudar.`,
+      `Essa fica de fora. Estou aqui para perguntas sobre o trabalho ${n.de} e como foi feito.`,
+      `Aqui não posso ajudar com isso. Experimente perguntar pelos projetos, pelos agentes ou pelo percurso ${n.de}.`,
+      `Fico pelo trabalho ${n.de}, por isso deixo essa de lado. O que quer saber sobre o trabalho?`,
     ],
-    contact: `Para chegar a ${name}, deixe abaixo o seu nome, email e motivo, e recebe resposta por email. Eu não posso marcar nem prometer nada.`,
-    visitorLimit: `Chegou ao limite de mensagens de hoje. Recomeça amanhã, ou pode usar "Falar diretamente com ${name}".`,
-    budgetLimit: `Já gastei o orçamento de hoje, por isso só volto amanhã. Pode na mesma deixar um pedido a ${name} abaixo.`,
+    contact: `Para falar com ${n.o}, deixe abaixo o seu nome, email e motivo, e recebe resposta por email. Eu não posso marcar nem prometer nada.`,
+    visitorLimit: `Chegou ao limite de mensagens de hoje. Recomeça amanhã, ou pode usar "Falar diretamente com ${n.o}".`,
+    budgetLimit: `Já gastei o orçamento de hoje, por isso só volto amanhã. Pode na mesma deixar um pedido ${n.a} abaixo.`,
     tooLong: "Isso é demasiado longo para mim. Consegue perguntar numa ou duas frases?",
-    broken: `Algo falhou do meu lado. Tente outra vez daqui a um minuto, ou deixe um pedido a ${name} abaixo.`,
-    contactSaved: `Recebido. ${name} lê todos os pedidos e responde por email. Nada é enviado automaticamente.`,
+    broken: `Algo falhou do meu lado. Tente outra vez daqui a um minuto, ou deixe um pedido ${n.a} abaixo.`,
+    contactSaved: `Recebido. ${n.O} lê todos os pedidos e responde por email. Nada é enviado automaticamente.`,
   };
 }
 

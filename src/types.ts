@@ -2,6 +2,8 @@ export interface Note {
   id: string;
   title: string;
   source: string;
+  /** The source line in Portuguese, shown under an answer when the page is in Portuguese. */
+  sourcePt?: string;
   url: string;
   keywords: string[];
   body: string;

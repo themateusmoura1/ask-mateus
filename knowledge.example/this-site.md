@@ -1,6 +1,7 @@
 ---
 title: How this assistant works
 source: The project README
+source_pt: O README do projeto
 url: https://example.com/sam
 keywords: assistant, site, website, how, works, built, bot, chatbot, model, ai, grounded, voice, limits, logged
 ---

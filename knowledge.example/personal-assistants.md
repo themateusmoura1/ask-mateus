@@ -1,6 +1,7 @@
 ---
 title: Personal assistants for people who aren't technical
 source: Portfolio, Projects
+source_pt: Portefólio, Projetos
 url: https://example.com/sam/personal-assistants
 keywords: assistant, personal, invoices, accountant, restaurant, phone, messages, whatsapp, approval, read-only, isolation, container, non-technical
 ---

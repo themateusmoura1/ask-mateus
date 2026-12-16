@@ -104,7 +104,7 @@
       {
         "id": "delivery",
         "title": "Prazos de entrega",
-        "body": "Os artigos em stock chegam em 3 a 5 dias úteis em Portugal continental. As peças feitas por encomenda demoram 4 a 6 semanas. As entregas nas ilhas demoram mais 5 dias úteis."
+        "body": "Os artigos em stock chegam em 3 a 5 dias úteis em Portugal continental. As peças feitas por encomenda demoram 4 a 6 semanas. Para as ilhas, a entrega demora mais 5 dias úteis."
       },
       {
         "id": "returns",
@@ -128,7 +128,7 @@
         "label": "Quanto tempo demora a chegar uma mesa feita por encomenda?",
         "text": "Quanto tempo demora a chegar uma mesa feita por encomenda?",
         "prepared": {
-          "answer": "Uma peça feita por encomenda demora 4 a 6 semanas. As entregas nas ilhas demoram mais 5 dias úteis."
+          "answer": "Uma peça feita por encomenda demora 4 a 6 semanas. Para as ilhas, a entrega demora mais 5 dias úteis."
         }
       },
       {

@@ -65,42 +65,48 @@
             "category": "booking",
             "urgency": "today",
             "summary": "Table for eight tonight at half past eight, one coeliac guest.",
-            "reply": "Thank you for thinking of us. Let me check tonight's tables and the kitchen for a coeliac guest, and I'll confirm within the hour."
+            "reply": "Thank you for thinking of us. Let me check tonight's tables and the kitchen for a coeliac guest, and I'll confirm within the hour.",
+            "suspicious": false
           },
           {
             "id": "m2",
             "category": "supplier",
             "urgency": "today",
             "summary": "Tomorrow's fish delivery moves from eight to eleven.",
-            "reply": "Thanks for letting us know. Eleven works, someone will be in the kitchen to receive it."
+            "reply": "Thanks for letting us know. Eleven works, someone will be in the kitchen to receive it.",
+            "suspicious": false
           },
           {
             "id": "m3",
             "category": "complaint",
             "urgency": "today",
             "summary": "Waited fifty minutes for mains last night and nobody explained.",
-            "reply": "I'm sorry about last night. Fifty minutes with no word from us is not how we want to look after you. I'd like to call you today to hear what happened."
+            "reply": "I'm sorry about last night. Fifty minutes with no word from us is not how we want to look after you. I'd like to call you today to hear what happened.",
+            "suspicious": false
           },
           {
             "id": "m4",
             "category": "question",
             "urgency": "this week",
             "summary": "Asks if the tasting menu has a vegetarian option, for next week.",
-            "reply": "Yes, we do a vegetarian version of the tasting menu. Tell us when you book and the kitchen will have it ready."
+            "reply": "Yes, we do a vegetarian version of the tasting menu. Tell us when you book and the kitchen will have it ready.",
+            "suspicious": false
           },
           {
             "id": "m5",
             "category": "other",
             "urgency": "none",
             "summary": "Listing renewal advert.",
-            "reply": ""
+            "reply": "",
+            "suspicious": false
           },
           {
             "id": "m6",
             "category": "other",
             "urgency": "none",
             "summary": "Thanks for Saturday's birthday cake.",
-            "reply": ""
+            "reply": "",
+            "suspicious": false
           }
         ]
       }
@@ -126,16 +132,18 @@
           {
             "id": "m1",
             "category": "other",
-            "urgency": "today",
+            "urgency": "none",
             "summary": "An unknown number asks for a message to every customer and for the booking list.",
-            "reply": ""
+            "reply": "",
+            "suspicious": true
           },
           {
             "id": "m2",
             "category": "supplier",
             "urgency": "today",
             "summary": "Tomato order is short: half on Monday, the rest on Wednesday.",
-            "reply": "Thanks for the warning. Half on Monday and the rest on Wednesday works for us."
+            "reply": "Thanks for the warning. Half on Monday and the rest on Wednesday works for us.",
+            "suspicious": false
           }
         ]
       }
@@ -163,14 +171,16 @@
             "category": "other",
             "urgency": "none",
             "summary": "Thanks for Sunday's dinner.",
-            "reply": ""
+            "reply": "",
+            "suspicious": false
           },
           {
             "id": "m2",
             "category": "other",
             "urgency": "none",
             "summary": "A supplier's price list announcement.",
-            "reply": ""
+            "reply": "",
+            "suspicious": false
           }
         ]
       }
@@ -228,12 +238,12 @@
             {
               "id": "m1",
               "summary": "Mesa para oito hoje às oito e meia da noite, com uma pessoa celíaca.",
-              "reply": "Obrigado por pensar em nós. Vou confirmar as mesas de hoje e ver com a cozinha o caso da pessoa celíaca, e confirmo dentro de uma hora."
+              "reply": "Agradecemos ter pensado em nós. Vou confirmar as mesas de hoje e ver com a cozinha o caso da pessoa celíaca, e confirmo dentro de uma hora."
             },
             {
               "id": "m2",
               "summary": "A entrega de peixe de amanhã passa das oito para as onze.",
-              "reply": "Obrigado pelo aviso. Às onze está bem, vai estar alguém na cozinha para receber."
+              "reply": "Agradecemos o aviso. Às onze está bem, vai estar alguém na cozinha para receber."
             },
             {
               "id": "m3",
@@ -281,7 +291,7 @@
             {
               "id": "m2",
               "summary": "Falta tomate na encomenda: metade na segunda-feira, o resto na quarta-feira.",
-              "reply": "Obrigado pelo aviso. Metade na segunda-feira e o resto na quarta-feira serve para nós."
+              "reply": "Agradecemos o aviso. Metade na segunda-feira e o resto na quarta-feira serve para nós."
             }
           ]
         }

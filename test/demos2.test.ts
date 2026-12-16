@@ -298,7 +298,7 @@ describe("the data agent", () => {
     const { data: out } = await post(w, "/api/demo/data/ask", { question: "orders in France lately, by month" });
     expect(seen).toEqual(["claude-haiku-5-5"]);
     expect(out.spec).toEqual({ measure: "orders", groupBy: "month", market: "France", lastMonths: 2, monthOnMonth: false });
-    expect(out.rows.map((r: any) => r[0])).toEqual(["2026-10", "2026-11"]);
+    expect(out.rows.map((r: any) => r[0])).toEqual(["October 2026", "November 2026"]);
     expect(out.rows[1][1]).toBe(data.rows.find((r) => r.market === "France" && r.month === "2026-11")!.orders);
     expect(out.route).toMatchObject({ tier: "fast", called: true, costMicroUsd: 65 });
   });

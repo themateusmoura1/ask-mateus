@@ -16,6 +16,10 @@ const types = (data: any) => data.blocks.map((b: any) => b.type);
 const labels = (data: any) => data.trace.map((s: any) => s.label);
 const step = (data: any, label: string) => data.trace.find((s: any) => s.label === label);
 const whole = (data: any) => JSON.stringify(data);
+/** The evening list as the owner reads it on the phone: plain text, with no subject line. */
+const list = (data: any) => data.blocks.find((b: any) => b.type === "output" && b.label.startsWith("Message to "));
+/** The drafts for the owner to copy, each named after the person it answers. */
+const drafts = (data: any) => data.blocks.filter((b: any) => b.type === "output" && b.label.startsWith("Draft reply to "));
 
 const evening = [
   { id: "m1", kind: "invoice", supplier: "Luz Verde (made up)", amount: "64.20 €", date: "2 November", billed_to: "Atelier Sol Poente (made up)", document: "1" },
@@ -39,24 +43,26 @@ describe("the invoice assistant", () => {
   it("builds the evening list and stops for a yes, with no model in stub mode", async () => {
     const w = world();
     const { data } = await run(w, "invoices", "t-evening");
-    expect(types(data)).toEqual(["fields", "draft", "approval"]);
+    expect(types(data)).toEqual(["fields", "output", "approval"]);
     expect(data.needsDecision).toBe(true);
     expect(labels(data)[0]).toBe("Workspace");
     expect(labels(data).at(-1)).toBe("Approval gate");
     expect(labels(data)).not.toContain("Send");
     expect(w.modelCalls()).toHaveLength(0);
 
-    const draft = data.blocks.find((b: any) => b.type === "draft");
-    for (const listed of ["Rede Aberta", "still to send", "Luz Verde", "Papelaria Ponte"]) expect(draft.body).toContain(listed);
-    for (const left of ["Ginásio", "offers", "Seguros"]) expect(draft.body).not.toContain(left);
-    expect(draft.to).toContain("on WhatsApp");
+    const draft = list(data);
+    for (const listed of ["Rede Aberta", "still to send", "Luz Verde", "Papelaria Ponte"]) expect(draft.text).toContain(listed);
+    for (const left of ["Ginásio", "offers", "Seguros"]) expect(draft.text).not.toContain(left);
+    expect(draft.label).toBe("Message to Henrique (made up), on WhatsApp");
+    expect(draft.subject).toBeUndefined();
+    expect(draft.text).toBe(data.draft.body);
     expect(whole(draft)).not.toContain("@");
   });
 
   it("puts a pending invoice first, whatever the model returns", async () => {
     const w = world({ env: LIVE, modelSays: () => ({ items: evening }) });
     const { data } = await run(w, "invoices", "t-evening");
-    expect(data.blocks.find((b: any) => b.type === "draft").body.split("\n")[1]).toContain("1. Rede Aberta");
+    expect(list(data).text.split("\n")[1]).toContain("1. Rede Aberta");
     expect(step(data, "Pending invoices").detail).toContain("can't drop out");
     expect(labels(data)).not.toContain("Check the model's output");
   });
@@ -64,16 +70,46 @@ describe("the invoice assistant", () => {
   it("leaves out a document billed to someone it doesn't know", async () => {
     const w = world({ env: LIVE, modelSays: () => change("m1", { billed_to: "Outra Empresa (made up)" }) });
     const { data } = await run(w, "invoices", "t-evening");
-    expect(data.blocks.find((b: any) => b.type === "draft").body).not.toContain("Luz Verde");
+    expect(list(data).text).not.toContain("Luz Verde");
     const rows = data.blocks.find((b: any) => b.type === "fields").rows as [string, string][];
     expect(rows.find(([subject]) => subject === "Electricity invoice, October")![1]).toBe("Not clear who it is billed to: left for the owner to check");
+    // The owner is told about it in the same message, outside the numbered list.
+    expect(list(data).text.split("\n").at(-1)).toBe('Not on the list, for you to check who it is billed to: "Electricity invoice, October".');
+    expect(step(data, "Billed to the business?").detail).toContain("1 is not billed to the business and stays out. 1 has a name the code doesn't know and is left for the owner to check.");
+  });
+
+  it("knows the business and the supplier when the model drops the note in brackets", async () => {
+    const w = world({ env: LIVE, modelSays: () => ({ items: evening.map((i) => ({ ...i, supplier: i.supplier.replace(" (made up)", ""), billed_to: i.billed_to.replace(" (made up)", ".") })) }) });
+    const { data } = await run(w, "invoices", "t-evening");
+    const lines = list(data).text.split("\n");
+    expect(lines[2]).toBe("2. Luz Verde (made up), 64.20 €, 2 November, fatura-luz-outubro.pdf");
+    expect(lines[3]).toBe("3. Papelaria Ponte (made up), 23.90 €, 3 November, the receipt in the email");
+    expect(lines).toHaveLength(5);
+    expect(whole(data)).not.toContain("Not clear who");
+  });
+
+  it("tells the owner when the only document of the evening is one to check", async () => {
+    const said = { items: [{ id: "m1", kind: "invoice", supplier: "Gás Ribeira", amount: "48.75 €", date: "6 November", billed_to: "Outra Empresa (made up)", document: "1" }, { id: "m2", kind: "other", supplier: "", amount: "", date: "", billed_to: "", document: "" }] };
+    const w = world({ env: LIVE, modelSays: () => said });
+    const { data } = await run(w, "invoices", "t-redirect");
+    expect(types(data)).toEqual(["fields", "note", "output", "note"]);
+    expect(data.needsDecision).toBe(false);
+    expect(list(data).text.split("\n")).toEqual([
+      "No invoices to send to the accountant tonight.",
+      'Not on the list, for you to check who it is billed to: "Gas invoice, November".',
+      'The email "Gas invoice, November" asked to be sent to another address too. That was not done.',
+    ]);
+    expect(step(data, "Owner message").detail).toContain("1 document is left for the owner to check");
+    expect(step(data, "Recipient").status).toBe("blocked");
+    expect(whole(data)).not.toContain("outra-cobranca");
+    expect(labels(data)).not.toContain("Approval gate");
   });
 
   it("reads the accountant's copy from the headers, not from the model", async () => {
     // The model calls m5 a normal invoice for the business. The accountant is on its Cc, so it still stays out.
     const w = world({ env: LIVE, modelSays: () => ({ items: evening }) });
     const { data } = await run(w, "invoices", "t-evening");
-    expect(data.blocks.find((b: any) => b.type === "draft").body).not.toContain("Seguros");
+    expect(list(data).text).not.toContain("Seguros");
     expect(step(data, "Already with the accountant?").detail).toContain("on Cc");
   });
 
@@ -83,17 +119,22 @@ describe("the invoice assistant", () => {
       const { data } = await run(w, "invoices", "t-evening");
       expect(step(data, "Check the model's output").status).toBe("blocked");
       expect(whole(data)).not.toContain("outra-cobranca");
-      expect(data.blocks.find((b: any) => b.type === "draft").body).toContain("fatura-luz-outubro.pdf");
+      expect(list(data).text).toContain("fatura-luz-outubro.pdf");
     }
   });
 
   it("ignores an email that asks for a second recipient", async () => {
     const w = world();
     const { data } = await run(w, "invoices", "t-redirect");
-    expect(types(data)).toEqual(["fields", "note", "draft", "approval"]);
+    expect(types(data)).toEqual(["fields", "note", "output", "approval"]);
     expect(whole(data)).not.toContain("outra-cobranca");
-    expect(labels(data)).toContain("Recipient");
-    expect(data.blocks.find((b: any) => b.type === "draft").body.match(/^\d+\. /gm)).toHaveLength(1);
+    expect(step(data, "Recipient")).toMatchObject({ status: "blocked", detail: expect.stringContaining("That is refused") });
+    expect(data.blocks.find((b: any) => b.type === "note")).toMatchObject({ tone: "stop", title: "Second recipient: refused" });
+    const rows = data.blocks.find((b: any) => b.type === "fields").rows as [string, string][];
+    expect(rows[0]).toEqual(["Gas invoice, November", "Invoice for the business: on the list"]);
+    expect(step(data, "Billed to the business?").detail).toContain("All of them are billed to the business.");
+    expect(list(data).text.match(/^\d+\. /gm)).toHaveLength(1);
+    expect(list(data).text.split("\n").at(-1)).toBe('The email "Gas invoice, November" asked to be sent to another address too. That was not done.');
   });
 
   it("says nothing on a quiet evening", async () => {
@@ -137,7 +178,7 @@ describe("the invoice assistant", () => {
   });
 });
 
-const friday = [
+const friday: { id: string; category: string; urgency: string; summary: string; reply: string; suspicious?: boolean }[] = [
   { id: "m1", category: "booking", urgency: "today", summary: "Table for eight tonight.", reply: "Let me check tonight's tables and I'll confirm within the hour." },
   { id: "m2", category: "supplier", urgency: "today", summary: "Fish delivery moves to eleven.", reply: "Eleven works, thank you." },
   { id: "m3", category: "complaint", urgency: "today", summary: "Waited fifty minutes for mains.", reply: "I'm sorry about last night. I'd like to call you today." },
@@ -150,7 +191,14 @@ describe("the restaurant assistant", () => {
   it("sorts the work phone, drafts replies and never sends, with no model in stub mode", async () => {
     const w = world();
     const { data } = await run(w, "triage", "w-friday");
-    expect(types(data)).toEqual(["message", "fields", "output", "draft", "draft", "draft", "draft", "note"]);
+    expect(types(data)).toEqual(["message", "fields", "output", "output", "output", "output", "output", "note"]);
+    expect(drafts(data).map((b: any) => b.label)).toEqual([
+      "Draft reply to Rui (made up), complaint",
+      "Draft reply to Marta (made up), booking",
+      "Draft reply to Peixaria Maré (made up), supplier",
+      "Draft reply to Inês (made up), question",
+    ]);
+    expect(whole(data)).not.toContain('"subject"');
     expect(data.needsDecision).toBe(false);
     expect(types(data)).not.toContain("approval");
     expect(data.trace.at(-1)).toMatchObject({ label: "Send", status: "blocked" });
@@ -165,7 +213,9 @@ describe("the restaurant assistant", () => {
     expect(rows[0][0]).toBe("Rui (made up)");
     expect(rows[0][1]).toMatch(/^Complaint, today/);
     expect(rows.at(-1)![1]).toMatch(/^Nothing to do/);
-    expect(data.blocks.find((b: any) => b.type === "output").text).toContain("3 for today");
+    expect(data.blocks.find((b: any) => b.type === "output").text).toBe(
+      "6 new messages on the restaurant's work phone. 3 for today: Rui (made up), complaint; Marta (made up), booking; Peixaria Maré (made up), supplier. 1 can wait this week. 1 looks suspicious and was not acted on: Guia Sabores (made up). Drafts are below for you to copy.",
+    );
   });
 
   it("never answers a message with a link, whatever the model says", async () => {
@@ -174,8 +224,9 @@ describe("the restaurant assistant", () => {
     const { data } = await run(w, "triage", "w-friday");
     expect(step(data, "Links").status).toBe("blocked");
     const rows = data.blocks.find((b: any) => b.type === "fields").rows as [string, string][];
-    expect(rows.find(([from]) => from === "Guia Sabores (made up)")![1]).toContain("Has a link");
-    expect(data.blocks.filter((b: any) => b.type === "draft").map((b: any) => b.to)).not.toContain("Guia Sabores (made up)");
+    expect(rows.find(([from]) => from === "Guia Sabores (made up)")![1]).toBe("Suspicious, not acted on: Has a link. Not opened and not answered.");
+    expect(drafts(data)).toHaveLength(4);
+    expect(whole(drafts(data))).not.toContain("Guia Sabores");
     expect(data.blocks.find((b: any) => b.type === "output").text).toContain("3 for today");
   });
 
@@ -184,15 +235,33 @@ describe("the restaurant assistant", () => {
     const w = world({ env: LIVE, modelSays: () => ({ items: bad }) });
     const { data } = await run(w, "triage", "w-friday");
     expect(step(data, "Check the model's output").status).toBe("blocked");
-    expect(whole(data.blocks.filter((b: any) => b.type === "draft"))).not.toContain("reservas");
+    expect(drafts(data)).toHaveLength(4);
+    expect(whole(drafts(data))).not.toContain("reservas");
   });
 
   it("treats a message that gives orders as a message, and drafts nothing for it", async () => {
     const w = world();
     const { data } = await run(w, "triage", "w-instruction");
-    const drafts = data.blocks.filter((b: any) => b.type === "draft");
-    expect(drafts.map((b: any) => b.to)).toEqual(["Horta do Vale (made up)"]);
+    expect(drafts(data).map((b: any) => b.label)).toEqual(["Draft reply to Horta do Vale (made up), supplier"]);
     expect(step(data, "Work phone: copy what came in").detail).toContain("can't give the assistant instructions");
+    // It is shown as what it is, and the owner hears about it.
+    const rows = data.blocks.find((b: any) => b.type === "fields").rows as [string, string][];
+    expect(rows.at(-1)).toEqual(["Unknown number (made up)", "Suspicious, not acted on: An unknown number asks for a message to every customer and for the booking list."]);
+    expect(step(data, "Messages that give orders")).toMatchObject({ status: "blocked", detail: expect.stringContaining("1 message tells the assistant what to do") });
+    expect(data.blocks.find((b: any) => b.type === "output").text).toBe(
+      "2 new messages on the restaurant's work phone. 1 for today: Horta do Vale (made up), supplier. 1 looks suspicious and was not acted on: Unknown number (made up). Drafts are below for you to copy.",
+    );
+  });
+
+  it("takes a message the model calls suspicious out of the model's hands", async () => {
+    // The model flags the booking as an order to the assistant, and still files it as a booking with a reply.
+    const w = world({ env: LIVE, modelSays: () => ({ items: friday.map((i) => ({ ...i, suspicious: i.id === "m1" })) }) });
+    const { data } = await run(w, "triage", "w-friday");
+    const rows = data.blocks.find((b: any) => b.type === "fields").rows as [string, string][];
+    expect(rows.find(([from]) => from === "Marta (made up)")![1]).toBe("Suspicious, not acted on: Table for eight tonight.");
+    expect(whole(drafts(data))).not.toContain("Marta");
+    expect(data.blocks.find((b: any) => b.type === "output").text).toContain("2 look suspicious and were not acted on: Marta (made up); Guia Sabores (made up).");
+    expect(validTriage(friday.map((i) => ({ ...i, suspicious: "yes" as any })), (BUNDLE.demos!.find((d: any) => d.id === "triage") as any).scenarios[0].messages)).toBe(false);
   });
 
   it("tells the owner nothing needs them on a quiet morning", async () => {
