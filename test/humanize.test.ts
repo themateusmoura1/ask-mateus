@@ -79,6 +79,8 @@ describe("the humanizer pass in Portuguese", () => {
   it("does not trip on ordinary words that only look similar", () => {
     expect(tells("O Sam tem um papel na equipa de suporte e destacou dois casos.")).toEqual([]);
     expect(tells("Não sei, e prefiro não adivinhar.")).toEqual([]);
+    expect(tells("Para o Sam, a revisão é fundamental e foi crucial no lançamento.")).toEqual([]);
+    expect(tells("The review was crucial at launch.")).toEqual(["an inflated word"]);
   });
 
   it("finds nothing to fix in the site's own Portuguese lines", () => {

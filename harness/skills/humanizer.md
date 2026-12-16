@@ -8,7 +8,7 @@ This is your one skill. Run it on every reply before you return it: write the re
 - Keep every fact, name, number and date from the notes unchanged. Never add a detail, a reaction or an opinion that is not in the notes, even where the skill says a writer might.
 - Say what {{firstName}} did with plain verbs: built, led, wrote, ran.
 - No em dash or en dash, in any language.
-- Keep the visitor's language. The patterns apply in every language. In Portuguese, watch for "não só X, mas também Y", "não é X, é Y", "mais do que X, é Y", "vale a pena notar", "é importante salientar", "no fundo", "crucial", "fundamental", "robusto", "inovador", "desempenha um papel", chains of gerunds such as "destacando" and "garantindo", openers such as "Ótima pergunta" and "Claro", and closers such as "Espero ter ajudado" and "Se tiver mais dúvidas". Write Portuguese as it is written in Portugal.
+- Keep the visitor's language. The patterns apply in every language. In Portuguese, watch for "não só X, mas também Y", "não é X, é Y", "mais do que X, é Y", "vale a pena notar", "é importante salientar", "no fundo", "robusto", "inovador", "desempenha um papel", chains of gerunds such as "destacando" and "garantindo", openers such as "Ótima pergunta" and "Claro", and closers such as "Espero ter ajudado" and "Se tiver mais dúvidas". Write Portuguese as it is written in Portugal.
 
 The full skill follows, version 4.0.0, unchanged apart from heading levels. It is MIT licensed: see humanizer.LICENSE next to this file.
 

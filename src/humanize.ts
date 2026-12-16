@@ -59,7 +59,7 @@ const TELLS: [RegExp, string][] = [
   [/\bnot (?:just|only|merely|simply)\b/i, "a not-just contrast"],
   [/\bit(?:'s| is|’s) not\b[^.]{1,60}[,;]\s*it(?:'s| is|’s)\b/i, "a not-X-but-Y contrast"],
   [/\b(?:at its core|the real question|what really matters|in today'?s|when it comes to|it'?s worth noting|it is worth noting|here'?s the thing)\b/i, "a stock phrase"],
-  [/\b(?:testament|pivotal|crucial|delve|tapestry|showcas\w+|underscor\w+|leverag\w+|seamless\w*|cutting[- ]edge|world[- ]class|game[- ]chang\w+|passionate|robust|landscape|spearhead\w*|meticulous\w*|innovative|impressive)\b/i, "an inflated word"],
+  [/\b(?:testament|pivotal|delve|tapestry|showcas\w+|underscor\w+|leverag\w+|seamless\w*|cutting[- ]edge|world[- ]class|game[- ]chang\w+|passionate|robust|landscape|spearhead\w*|meticulous\w*|innovative|impressive)\b/i, "an inflated word"],
   [/\bplays? an? (?:key|crucial|vital|pivotal|important) role\b/i, "inflated importance"],
   [/\b(?:could|might|may) (?:potentially|possibly|arguably)\b/i, "stacked hedges"],
   [/[—–]/, "a dash"],
@@ -76,7 +76,7 @@ const TELLS: [RegExp, string][] = [
   ],
   [
     words(
-      "testemunho|crucial|cruciais|fundamental|fundamentais|robust[oa]s?|inovador(?:a|es|as)?|impressionantes?|apaixonad[oa]s?|de ponta|de classe mundial|de excelência|revolucionári[oa]s?|alavanc\\p{L}+|potenci(?:ar|a|am|ou|ando)|destac(?:a|am|ou)-se|salient\\p{L}+|sublinh\\p{L}+|panorama|jornada|transformador(?:a|es|as)?|meticulos[oa]s?|mergulh\\p{L}+",
+      "testemunho|robust[oa]s?|inovador(?:a|es|as)?|impressionantes?|apaixonad[oa]s?|de ponta|de classe mundial|de excelência|revolucionári[oa]s?|alavanc\\p{L}+|potenci(?:ar|a|am|ou|ando)|destac(?:a|am|ou)-se|salient\\p{L}+|sublinh\\p{L}+|panorama|jornada|transformador(?:a|es|as)?|meticulos[oa]s?|mergulh\\p{L}+",
     ),
     "an inflated word",
   ],
@@ -84,8 +84,13 @@ const TELLS: [RegExp, string][] = [
   [words("(?:pode|podem|poderá|poderão|poderia|poderiam) (?:potencialmente|eventualmente|possivelmente)"), "stacked hedges"],
 ];
 
+/** "Crucial" is spelled the same in both languages. It counts in English only: in Portuguese it is an everyday word, like "fundamental". */
+const CRUCIAL = /\bcrucial\b/i;
+
 export function tells(text: string): string[] {
-  return [...new Set(TELLS.filter(([pattern]) => pattern.test(text)).map(([, what]) => what))];
+  const found = TELLS.filter(([pattern]) => pattern.test(text)).map(([, what]) => what);
+  if (CRUCIAL.test(text) && !isPortuguese(text)) found.push("an inflated word");
+  return [...new Set(found)];
 }
 
 /** A rewrite may reword. It may not add a number the first version did not have, or grow much. */
