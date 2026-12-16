@@ -7,9 +7,10 @@ import type { Deps, Env } from "./types";
  * by process, what to build: nothing, a small n8n flow, a script, a script
  * with one model step, or an agent. Then it says what to measure.
  *
- * The model only judges how much reasoning each process needs and proposes a
- * measure. The tool, the approval rule, the hours and the cost are all worked
- * out in code from the facts in the demo's own file.
+ * The model only judges how much reasoning each process needs. The tool, the
+ * approval rule, the hours and the cost are all worked out in code from the
+ * facts in the demo's own file. What to count is the owner's choice, so it is
+ * read from that file too, and the model's own suggestion is only a fallback.
  */
 
 export interface AuditProcess {
@@ -118,7 +119,9 @@ export async function runAudit(env: Env, deps: Deps, demo: FlowDemo, scenario: F
   model(route, "judge how much reasoning each process needs");
   const good = value ? validJudgement(value.items, processes) : false;
   if (value && !good) rec.step("Check the model's output", "blocked", "A process was missing, a label was not one of the agreed ones, or a line held a link or an address. The prepared version is used.");
-  const judged = good ? value!.items : ((scenario.prepared.items as JudgedProcess[] | undefined) ?? []);
+  const prepared = (scenario.prepared.items as JudgedProcess[] | undefined) ?? [];
+  // What to count is a result the team cares about, written by the owner. The model's suggestion fills a gap only.
+  const judged = good ? value!.items.map((item) => ({ ...item, metric: prepared.find((p) => p.id === item.id)?.metric || item.metric })) : prepared;
 
   // Everything below is decided in code.
   const rows = processes.map((process) => {
@@ -148,6 +151,8 @@ export async function runAudit(env: Env, deps: Deps, demo: FlowDemo, scenario: F
     ]),
   });
 
+  if (built.length) block({ type: "fields", label: "What to count to know it worked", rows: built.map((r): [string, string] => [r.process.name, short(r.item.metric, 200)]) });
+
   rec.step("Estimate", "info", `Time freed is the reported hours times a share set in the demo's file: ${Math.round(rules.frees.none * 100)}% when rules do it all, ${Math.round(rules.frees.some * 100)}% with one model step, ${Math.round(rules.frees["a lot"] * 100)}% for an agent. Model cost is runs a week times a cost per run. Both are estimates until the first week is measured.`);
   if (built.length) {
     block({
@@ -155,7 +160,6 @@ export async function runAudit(env: Env, deps: Deps, demo: FlowDemo, scenario: F
       label: "Time freed against model cost, each week",
       rows: built.map((r): [string, string] => [r.process.name, `About ${hours(r.freed)} freed. ${r.cost ? `About ${dollars(r.cost)} in model calls (${r.process.runsPerWeek} runs).` : "No model calls."}`]),
     });
-    block({ type: "fields", label: "What to count to know it worked", rows: built.map((r): [string, string] => [r.process.name, short(r.item.metric, 200)]) });
   }
 
   const first = built[0];
@@ -164,11 +168,11 @@ export async function runAudit(env: Env, deps: Deps, demo: FlowDemo, scenario: F
   rec.step("Rank", "ok", first ? `Sorted in code by time freed. First: ${first.process.name}.` : "Nothing here is worth building yet.");
   const note = first
     ? [
-        `Build first: ${first.process.name}. ${TOOL_LABEL[first.tool]}${first.gate ? ", with approval before anything is sent" : ""}. It frees about ${hours(first.freed)} a week.`,
-        `Count each week: ${short(first.item.metric, 200)}`,
+        `Build first: ${first.process.name}. ${TOOL_LABEL[first.tool]}${first.gate ? ", with approval before anything is sent" : ""}.`,
+        `Count each week: ${short(first.item.metric, 200)}. That number going up is the result. It frees about ${hours(first.freed)} a week to get there.`,
         built.length > 1 ? `Then: ${built.slice(1).map((r) => `${r.process.name} (${TOOL_LABEL[r.tool].toLowerCase()})`).join(", ")}.` : "",
         left.length ? `Left alone: ${left.map((r) => r.process.name).join(", ")}.` : "",
-        `All of it: about ${hours(totalFreed)} a week freed for about ${dollars(totalCost)} a week in model calls.`,
+        `All of it: about ${hours(totalFreed)} a week freed for about ${dollars(totalCost)} a week in model calls. That time goes back into the work counted above.`,
       ]
         .filter(Boolean)
         .join("\n")

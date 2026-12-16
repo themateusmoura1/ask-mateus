@@ -39,11 +39,12 @@
         {
           "id": "s1",
           "name": "Find new companies to contact",
-          "how": "Every morning someone asks an AI chat to read through a database of ten thousand companies and pick the ones worth contacting. Most are ruled out by size, country or sector.",
+          "how": "Twice a week someone exports a list from a paid company database into a spreadsheet and goes through it row by row to pick the ones worth contacting. Most are ruled out by size, country or sector.",
           "hoursPerWeek": 8,
           "runsPerWeek": 250,
           "systems": [
             "company database",
+            "spreadsheet",
             "CRM"
           ],
           "apis": true,
@@ -101,7 +102,7 @@
             "id": "s2",
             "judgement": "a lot",
             "why": "Reading a company and writing to one person is judgement from start to finish.",
-            "metric": "First meetings booked each week"
+            "metric": "Meetings booked from first emails each week"
           },
           {
             "id": "s3",
@@ -138,11 +139,12 @@
         },
         {
           "id": "m2",
-          "name": "Publish each article in Spanish and German",
-          "how": "Each new article is rewritten for the Spanish and German markets, with local examples, and then published.",
-          "hoursPerWeek": 7,
-          "runsPerWeek": 6,
+          "name": "Write a case study after each project",
+          "how": "When a project ends, a marketer reads the project notes and the client's feedback, writes a case study and publishes it on the website.",
+          "hoursPerWeek": 5,
+          "runsPerWeek": 2,
           "systems": [
+            "project notes",
             "CMS"
           ],
           "apis": true,
@@ -187,8 +189,8 @@
           {
             "id": "m2",
             "judgement": "a lot",
-            "why": "Rewriting for a market means choosing examples and tone, which is writing work.",
-            "metric": "Articles published per market each week"
+            "why": "Choosing what mattered in a project and telling it well is writing work.",
+            "metric": "Case studies published each month"
           },
           {
             "id": "m3",
@@ -212,13 +214,13 @@
       "processes": [
         {
           "id": "o1",
-          "name": "Check collected records against their source",
-          "how": "Records collected from about 150 public websites are opened one by one and compared with the source page: dates, amounts and who can apply.",
+          "name": "Check supplier invoices against purchase orders",
+          "how": "Each supplier invoice arrives as a PDF by email. Someone opens it and compares it with the purchase order: amounts, dates and the delivery notes, which are free text.",
           "hoursPerWeek": 9,
           "runsPerWeek": 300,
           "systems": [
-            "database",
-            "source websites"
+            "email",
+            "accounting tool"
           ],
           "apis": false,
           "leavesCompany": false
@@ -267,8 +269,8 @@
           {
             "id": "o1",
             "judgement": "some",
-            "why": "Dates and amounts can be compared in code. Who can apply is free text that has to be read.",
-            "metric": "Records checked each week, and errors found per hundred"
+            "why": "Amounts and dates can be compared in code. The delivery notes are free text that has to be read.",
+            "metric": "Invoices checked each week, and mismatches found per hundred"
           },
           {
             "id": "o2",

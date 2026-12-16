@@ -67,10 +67,18 @@ describe("the automation audit", () => {
   it("writes the note in code and names what to count", async () => {
     const { data } = await run(world(), "a-operations");
     const note = data.blocks.find((b: any) => b.type === "output").text;
-    expect(note).toContain("Build first: Check collected records against their source. A script with one model step.");
-    expect(note).toContain("Count each week: Records checked each week");
+    expect(note).toContain("Build first: Check supplier invoices against purchase orders. A script with one model step.");
+    expect(note).toContain("Count each week: Invoices checked each week, and mismatches found per hundred. That number going up is the result.");
+    expect(note).toContain("That time goes back into the work counted above.");
     expect(note).toContain("Left alone: Rename uploaded files.");
     expect(data.trace.map((s: any) => s.label)).toContain("Choose the tool");
+  });
+
+  it("shows what to count before the time freed", async () => {
+    const { data } = await run(world(), "a-sales");
+    const labels = data.blocks.filter((b: any) => b.type === "fields").map((b: any) => b.label);
+    expect(labels.indexOf("What to count to know it worked")).toBeLessThan(labels.indexOf("Time freed against model cost, each week"));
+    expect(fields(data, "What to count to know it worked")["Write the first email to a lead"]).toBe("Meetings booked from first emails each week");
   });
 
   it("is described without its prepared answers", async () => {
