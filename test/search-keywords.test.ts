@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keywordNotes } from "../src/search";
+import { keywordNotes, withContext } from "../src/search";
 import type { Note } from "../src/types";
 
 // A short question can sit far from every section in embedding space. The
@@ -20,5 +20,12 @@ describe("keyword matches in search", () => {
   it("matches whole words only, and nothing for small words", () => {
     expect(keywordNotes(notes, "Is he a starter?")).toEqual([]);
     expect(keywordNotes(notes, "What can you do with this?")).toEqual([]);
+  });
+
+  it("ignores accents, and reads a follow-up together with the question before it", () => {
+    const more = [...notes, note("sales", ["scoutmaster", "obstáculos"]), note("other", ["obstáculos"])];
+    expect(keywordNotes(more, "que obstaculos teve")).toContain("sales");
+    expect(keywordNotes(more, withContext("que obstaculos e que ele teve na construcao", ["Como funciona o Scoutmaster?"]))[0]).toBe("sales");
+    expect(withContext("one question")).toBe("one question");
   });
 });

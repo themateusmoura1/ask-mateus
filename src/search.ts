@@ -86,11 +86,15 @@ async function embed(env: Env, deps: Deps, inputs: string[]): Promise<{ vectors:
 const SMALL_WORDS = new Set(["what", "when", "where", "which", "does", "did", "have", "has", "with", "from", "that", "this", "about", "his", "her", "their", "they", "them", "your", "you", "can", "could", "would", "how", "the", "and", "for", "are", "was"]);
 
 /** Up to two notes whose keywords, set by the owner, appear in the question. Most matches first. */
-export function keywordNotes(notes: Note[], question: string): string[] {
-  const words = new Set((question.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).filter((w) => !SMALL_WORDS.has(w)));
-  const text = ` ${question.toLowerCase().replace(/[^\p{L}\d]+/gu, " ")} `;
+/** Lower case and without accents, so "obstaculos" finds "obstáculos". */
+const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+export function keywordNotes(notes: Note[], asked: string): string[] {
+  const question = plain(asked);
+  const words = new Set((question.match(/[\p{L}\d]{3,}/gu) ?? []).filter((w) => !SMALL_WORDS.has(w)));
+  const text = ` ${question.replace(/[^\p{L}\d]+/gu, " ")} `;
   return notes
-    .map((note) => ({ id: note.id, count: (note.keywords ?? []).filter((k) => (k.includes(" ") ? text.includes(` ${k.toLowerCase()} `) : words.has(k.toLowerCase()))).length }))
+    .map((note) => ({ id: note.id, count: (note.keywords ?? []).filter((k) => (k.includes(" ") ? text.includes(` ${plain(k)} `) : words.has(plain(k)))).length }))
     .filter((n) => n.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 2)
@@ -113,7 +117,14 @@ export function cosine(a: number[], b: number[]): number {
  * Finds the notes closest to the question. Returns null when search is off or
  * fails, and the caller then gives the model every note, as before.
  */
-export async function searchNotes(env: Env, deps: Deps, bundle: Bundle, question: string): Promise<SearchResult | null> {
+/**
+ * A follow-up such as "what obstacles did he have building it?" names no
+ * subject. The visitor's question before it does, so the two are searched together.
+ */
+export const withContext = (question: string, earlier: string[] = []) => (earlier.length ? `${earlier[earlier.length - 1]}\n${question}` : question);
+
+export async function searchNotes(env: Env, deps: Deps, bundle: Bundle, asked: string, earlier: string[] = []): Promise<SearchResult | null> {
+  const question = withContext(asked, earlier);
   const cfg = searchSettings(env);
   if (!cfg.on) return null;
   try {

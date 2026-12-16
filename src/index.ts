@@ -261,7 +261,7 @@ async function chat(request: Request, env: Env, deps: Deps, bundle: Bundle, sess
     // With an OpenAI key, the notes are searched by meaning and only the closest
     // ones are given to the model. Without one, it gets every note.
     let searched = bundle;
-    const nearest = await searchNotes(env, deps, bundle, question);
+    const nearest = await searchNotes(env, deps, bundle, question, earlier);
     if (nearest) {
       searched = { ...bundle, notes: nearest.notes };
       known = { ...known, notes: [...nearest.notes, ...(live ? [live] : [])] };
