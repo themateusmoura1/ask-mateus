@@ -57,6 +57,8 @@ interface Options {
   usage?: { input_tokens: number; output_tokens: number };
   code?: { label: string; note?: string; expiresAt?: string };
   embeddingsFail?: boolean;
+  /** Answers one outside call in place of the default. Return undefined to leave a call alone. */
+  answer?: (url: string, body: any) => Response | undefined;
 }
 
 /**
@@ -103,6 +105,8 @@ export function world(options: Options = {}) {
           usage: options.usage ?? { input_tokens: 2000, output_tokens: 200 },
         });
       }
+      const own = options.answer?.(url, body);
+      if (own) return own;
       if (url.endsWith("/audio/speech")) return new Response("openai-mp3-bytes", { headers: { "content-type": "audio/mpeg" } });
       if (url.endsWith("/embeddings")) {
         if (options.embeddingsFail) return new Response("no", { status: 500 });

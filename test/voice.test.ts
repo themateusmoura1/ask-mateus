@@ -34,6 +34,26 @@ describe("the ElevenLabs voice", () => {
     expect(w.calls.find((c) => c.url.includes("api.elevenlabs.io"))!.url).toContain("/text-to-speech/voice123?");
   });
 
+  it("tells the Portuguese model the language, and falls back to the main model when it is refused", async () => {
+    const env = { ...ELEVEN, ELEVENLABS_VOICE_ID_PT: "vozpt", ELEVENLABS_MODEL_PT: "eleven_v3" };
+    const ok = world({ env });
+    const first = await ok.ask("How does the returns agent work?");
+    const audio = await ok.send(`/api/speak/${first.reply.speak}`, { headers: { "x-lang": "pt" } });
+    expect(ok.calls.find((c) => c.url.includes("api.elevenlabs.io"))!.body).toEqual({ text: first.reply.text, model_id: "eleven_v3", language_code: "pt" });
+    expect(audio.headers.get("x-voice")).toBe("ElevenLabs, eleven_v3");
+
+    const refused = world({
+      env,
+      answer: (url, body) => (url.includes("api.elevenlabs.io") && body?.model_id === "eleven_v3" ? new Response("model not allowed", { status: 403 }) : undefined),
+    });
+    const second = await refused.ask("How does the returns agent work?");
+    const spoken = await refused.send(`/api/speak/${second.reply.speak}`, { headers: { "x-lang": "pt" } });
+    expect(spoken.status).toBe(200);
+    expect(spoken.headers.get("x-voice")).toBe("ElevenLabs, eleven_multilingual_v2");
+    const bodies = refused.calls.filter((c) => c.url.includes("api.elevenlabs.io")).map((c) => c.body);
+    expect(bodies[1]).toEqual({ text: second.reply.text, model_id: "eleven_multilingual_v2" });
+  });
+
   it("needs a voice id as well as the key", async () => {
     const w = world({ env: { ELEVENLABS_API_KEY: "test-eleven-key" } });
     expect((await w.ask("How does the returns agent work?")).reply.speak).toBeUndefined();

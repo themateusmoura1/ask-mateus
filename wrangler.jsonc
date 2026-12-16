@@ -83,6 +83,8 @@
     // The voice for replies in Portuguese. Without it, the voice above speaks both languages.
     "ELEVENLABS_VOICE_ID_PT": "bBNhdwrIjl4fcVYiRbT2",
     "ELEVENLABS_MODEL": "eleven_multilingual_v2",
+    // The model for replies in Portuguese. It is told the language. If ElevenLabs refuses it, the model above speaks.
+    "ELEVENLABS_MODEL_PT": "eleven_v3",
     "DAILY_VOICE_CHARS": "20000",
     // PostHog (EU) project key. It can only send events, so it is not a secret:
     // the page sends it too. Empty means no analytics at all.

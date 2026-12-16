@@ -115,6 +115,8 @@ export interface Env {
   /** The ElevenLabs voice for replies in Portuguese. Without it, ELEVENLABS_VOICE_ID speaks both languages. */
   ELEVENLABS_VOICE_ID_PT?: string;
   ELEVENLABS_MODEL?: string;
+  /** The ElevenLabs model for replies in Portuguese. Without it, ELEVENLABS_MODEL speaks both languages. */
+  ELEVENLABS_MODEL_PT?: string;
   DAILY_VOICE_CHARS?: string;
 }
 

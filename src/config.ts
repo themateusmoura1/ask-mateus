@@ -26,6 +26,7 @@ export function settings(env: Env) {
     elevenVoice: env.ELEVENLABS_VOICE_ID || "",
     elevenVoicePt: env.ELEVENLABS_VOICE_ID_PT || env.ELEVENLABS_VOICE_ID || "",
     elevenModel: env.ELEVENLABS_MODEL || "eleven_multilingual_v2",
+    elevenModelPt: env.ELEVENLABS_MODEL_PT || env.ELEVENLABS_MODEL || "eleven_multilingual_v2",
     ttsModel: env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
     ttsVoice: env.OPENAI_TTS_VOICE || "cedar",
     ttsInstructions: (env.OPENAI_TTS_INSTRUCTIONS || "").trim(),
