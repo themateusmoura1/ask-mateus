@@ -17,6 +17,23 @@ describe("the ElevenLabs voice", () => {
     expect(w.calls.some((c) => c.url.endsWith("/audio/speech"))).toBe(false);
   });
 
+  it("uses the Portuguese voice when the page is in Portuguese, and the main one otherwise", async () => {
+    const w = world({ env: { ...ELEVEN, ELEVENLABS_VOICE_ID_PT: "vozpt" } });
+    const { reply } = await w.ask("How does the returns agent work?");
+    await w.send(`/api/speak/${reply.speak}`, { headers: { "x-lang": "pt" } });
+    await w.send("/api/speak/opening");
+    const urls = w.calls.filter((c) => c.url.includes("api.elevenlabs.io")).map((c) => c.url);
+    expect(urls[0]).toContain("/text-to-speech/vozpt?");
+    expect(urls[1]).toContain("/text-to-speech/voice123?");
+  });
+
+  it("speaks Portuguese in the main voice when no Portuguese voice is set", async () => {
+    const w = world({ env: ELEVEN });
+    const { reply } = await w.ask("How does the returns agent work?");
+    await w.send(`/api/speak/${reply.speak}`, { headers: { "x-lang": "pt" } });
+    expect(w.calls.find((c) => c.url.includes("api.elevenlabs.io"))!.url).toContain("/text-to-speech/voice123?");
+  });
+
   it("needs a voice id as well as the key", async () => {
     const w = world({ env: { ELEVENLABS_API_KEY: "test-eleven-key" } });
     expect((await w.ask("How does the returns agent work?")).reply.speak).toBeUndefined();

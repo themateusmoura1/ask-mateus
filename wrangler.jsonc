@@ -80,6 +80,8 @@
     "OPENAI_TTS_INSTRUCTIONS": "Speak in British English with a natural southern English accent. Calm, clear and friendly, at a conversational pace.",
     // With an ElevenLabs key set, this voice speaks the answers instead of OpenAI's.
     "ELEVENLABS_VOICE_ID": "MzqUf1HbJ8UmQ0wUsx2p",
+    // The voice for replies in Portuguese. Without it, the voice above speaks both languages.
+    "ELEVENLABS_VOICE_ID_PT": "bBNhdwrIjl4fcVYiRbT2",
     "ELEVENLABS_MODEL": "eleven_multilingual_v2",
     "DAILY_VOICE_CHARS": "20000",
     // PostHog (EU) project key. It can only send events, so it is not a secret:

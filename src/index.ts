@@ -772,7 +772,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   }
   if (path === "/api/chat" && request.method === "POST") return chat(request, env, deps, bundle, session);
   if (path === "/api/contact" && request.method === "POST") return contact(request, env, deps, bundle, session);
-  if (path.startsWith("/api/speak/") && request.method === "GET") return speak(env, deps, session, path.slice("/api/speak/".length), openingFor(bundle.site, session, langOf(request)));
+  if (path.startsWith("/api/speak/") && request.method === "GET") return speak(env, deps, session, path.slice("/api/speak/".length), openingFor(bundle.site, session, langOf(request)), langOf(request));
   if (path.startsWith("/api/demo/")) return demoRoute(request, env, deps, bundle, session, path);
   // The live connection. It is tied to this session, so it only ever carries this visitor's events.
   if (path === "/api/live" && request.method === "GET") return connect(env, session.sid, request);

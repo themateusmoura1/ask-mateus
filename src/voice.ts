@@ -2,7 +2,7 @@ import { settings } from "./config";
 import { takeVoiceChars } from "./limits";
 import { logEvent } from "./log";
 import { openai } from "./providers";
-import type { Deps, Env, Session } from "./types";
+import type { Deps, Env, Lang, Session } from "./types";
 
 const TEN_MINUTES = 600;
 
@@ -19,7 +19,7 @@ export async function rememberForSpeech(env: Env, text: string): Promise<string 
 }
 
 /** Speaks a stored reply with ElevenLabs when it is set up, otherwise with OpenAI text to speech. */
-export async function speak(env: Env, deps: Deps, session: Session, id: string, opening?: string): Promise<Response> {
+export async function speak(env: Env, deps: Deps, session: Session, id: string, opening?: string, lang: Lang = "en"): Promise<Response> {
   const cfg = settings(env);
   // "opening" is the greeting this visitor was given, which the server wrote too.
   if (!cfg.voice || !(id === "opening" || /^[0-9a-f-]{36}$/.test(id))) return new Response("Not found", { status: 404 });
@@ -33,7 +33,7 @@ export async function speak(env: Env, deps: Deps, session: Session, id: string, 
   const eleven = cfg.voiceProvider === "elevenlabs";
   const began = deps.now().getTime();
   const res = eleven
-    ? await deps.fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(cfg.elevenVoice)}?output_format=mp3_44100_128`, {
+    ? await deps.fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(lang === "pt" ? cfg.elevenVoicePt : cfg.elevenVoice)}?output_format=mp3_44100_128`, {
         method: "POST",
         headers: { "xi-api-key": env.ELEVENLABS_API_KEY!, "content-type": "application/json", accept: "audio/mpeg" },
         body: JSON.stringify({ text, model_id: cfg.elevenModel }),

@@ -112,6 +112,8 @@ export interface Env {
   /** Optional. Steers accent and tone on models that accept it, such as gpt-4o-mini-tts. */
   OPENAI_TTS_INSTRUCTIONS?: string;
   ELEVENLABS_VOICE_ID?: string;
+  /** The ElevenLabs voice for replies in Portuguese. Without it, ELEVENLABS_VOICE_ID speaks both languages. */
+  ELEVENLABS_VOICE_ID_PT?: string;
   ELEVENLABS_MODEL?: string;
   DAILY_VOICE_CHARS?: string;
 }

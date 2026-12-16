@@ -47,7 +47,7 @@ Search embeds each `## ` section of each note once (`text-embedding-3-small`, 25
 
 Each session has its own Durable Object (`SessionRoom` in `src/live.ts`), named after the session id in the signed cookie. The browser holds one hibernating WebSocket to it for trace steps and request updates. Each reply also carries its finished trace, so the page works without the socket.
 
-The voice is ElevenLabs when `ELEVENLABS_API_KEY` is set, in the voice named by `ELEVENLABS_VOICE_ID`, and OpenAI text to speech (`gpt-4o-mini-tts`) otherwise. The browser can only ask `/api/speak/<id>` for a reply the Worker wrote in the last ten minutes, within a daily character cap. Without either key the browser's own voice speaks.
+The voice is ElevenLabs when `ELEVENLABS_API_KEY` is set, in the voice named by `ELEVENLABS_VOICE_ID` (or `ELEVENLABS_VOICE_ID_PT` when the page is in Portuguese), and OpenAI text to speech (`gpt-4o-mini-tts`) otherwise. The browser can only ask `/api/speak/<id>` for a reply the Worker wrote in the last ten minutes, within a daily character cap. Without either key the browser's own voice speaks.
 
 In my deployment the Worker holds no provider key. Model calls go through Cloudflare AI Gateway, which stores the keys. The Worker shows the gateway one token from Cloudflare Secrets Store, and tags each assistant call with the id of the access code that made it, never its label. The gateway address contains the account id, so it is the Worker secret `AI_GATEWAY_URL`.
 
