@@ -1,0 +1,191 @@
+{
+  "type": "flow",
+  "flow": "audit",
+  "id": "audit",
+  "order": 5,
+  "title": "An automation audit of one team's week",
+  "starter": "Show me the automation audit",
+  "triggers": [
+    "show me the automation audit",
+    "automation audit",
+    "audit demo",
+    "what to automate demo"
+  ],
+  "intro": "This agent looks at how one team spends its week and says, process by process, what to build: nothing, a small n8n flow, a script, a script with one model step, or an agent. Then it says what to count each week to know it worked.",
+  "disclaimer": "A working re-creation. Atlas Verde (made up), its teams, their hours and their tools are all made up. The rules are real: code first, a model only where the work needs reasoning, and approval on anything that leaves the company.",
+  "agentName": "Automation audit",
+  "role": "Looks at how a team spends its week and says what to automate, with which tool, and what to measure.",
+  "company": "Atlas Verde (made up)",
+  "assumptions": {
+    "minHours": 1,
+    "frees": { "none": 0.9, "some": 0.7, "a lot": 0.5 },
+    "costPerRun": { "none": 0, "some": 0.002, "a lot": 0.04 }
+  },
+  "scenarios": [
+    {
+      "id": "a-sales",
+      "label": "Sales: four things the team does every week",
+      "team": "sales",
+      "processes": [
+        {
+          "id": "s1",
+          "name": "Find new companies to contact",
+          "how": "Every morning someone asks an AI chat to read through a database of ten thousand companies and pick the ones worth contacting. Most are ruled out by size, country or sector.",
+          "hoursPerWeek": 8,
+          "runsPerWeek": 250,
+          "systems": ["company database", "CRM"],
+          "apis": true,
+          "leavesCompany": false
+        },
+        {
+          "id": "s2",
+          "name": "Write the first email to a lead",
+          "how": "A salesperson reads the company's site and recent news, then writes a personal first email and sends it.",
+          "hoursPerWeek": 6,
+          "runsPerWeek": 60,
+          "systems": ["CRM", "email"],
+          "apis": true,
+          "leavesCompany": true
+        },
+        {
+          "id": "s3",
+          "name": "Log call notes in the CRM",
+          "how": "After each call someone copies the summary from the call recorder into the right deal in the CRM.",
+          "hoursPerWeek": 3,
+          "runsPerWeek": 25,
+          "systems": ["call recorder", "CRM"],
+          "apis": true,
+          "leavesCompany": false
+        },
+        {
+          "id": "s4",
+          "name": "Weekly pipeline screenshot",
+          "how": "On Fridays someone takes a screenshot of the pipeline and posts it in the team chat.",
+          "hoursPerWeek": 0.5,
+          "runsPerWeek": 1,
+          "systems": ["CRM", "team chat"],
+          "apis": true,
+          "leavesCompany": false
+        }
+      ],
+      "prepared": {
+        "items": [
+          { "id": "s1", "judgement": "some", "why": "Size, country and sector are plain filters. Only the short list left after them needs reading.", "metric": "Qualified companies added to the CRM each week" },
+          { "id": "s2", "judgement": "a lot", "why": "Reading a company and writing to one person is judgement from start to finish.", "metric": "First meetings booked each week" },
+          { "id": "s3", "judgement": "none", "why": "The summary already exists. It only has to move to the right deal.", "metric": "Calls with notes in the CRM the same day" },
+          { "id": "s4", "judgement": "none", "why": "A scheduled post of numbers the CRM already has.", "metric": "Fridays the pipeline was posted" }
+        ]
+      }
+    },
+    {
+      "id": "a-marketing",
+      "label": "Marketing: four things the team does every week",
+      "team": "marketing",
+      "processes": [
+        {
+          "id": "m1",
+          "name": "Put website leads into the CRM",
+          "how": "When someone fills in the form on the website, a marketer copies the details into the CRM and starts the welcome sequence.",
+          "hoursPerWeek": 2,
+          "runsPerWeek": 40,
+          "systems": ["website form", "CRM"],
+          "apis": true,
+          "leavesCompany": false
+        },
+        {
+          "id": "m2",
+          "name": "Publish each article in Spanish and German",
+          "how": "Each new article is rewritten for the Spanish and German markets, with local examples, and then published.",
+          "hoursPerWeek": 7,
+          "runsPerWeek": 6,
+          "systems": ["CMS"],
+          "apis": true,
+          "leavesCompany": true
+        },
+        {
+          "id": "m3",
+          "name": "Report on the weekend's campaigns",
+          "how": "On Mondays someone exports numbers from the ads platform, the analytics tool and the store, and puts them in one spreadsheet.",
+          "hoursPerWeek": 3,
+          "runsPerWeek": 1,
+          "systems": ["ads platform", "analytics", "store", "spreadsheet"],
+          "apis": true,
+          "leavesCompany": false
+        },
+        {
+          "id": "m4",
+          "name": "Pick the newsletter subject line",
+          "how": "Two people talk for a few minutes and choose one of three subject lines.",
+          "hoursPerWeek": 0.5,
+          "runsPerWeek": 1,
+          "systems": ["email tool"],
+          "apis": true,
+          "leavesCompany": true
+        }
+      ],
+      "prepared": {
+        "items": [
+          { "id": "m1", "judgement": "none", "why": "The form fields map straight onto CRM fields. Nothing has to be read or judged.", "metric": "Minutes from form to welcome email" },
+          { "id": "m2", "judgement": "a lot", "why": "Rewriting for a market means choosing examples and tone, which is writing work.", "metric": "Articles published per market each week" },
+          { "id": "m3", "judgement": "none", "why": "The same three exports and the same sums every Monday.", "metric": "Mondays the report was ready by nine" },
+          { "id": "m4", "judgement": "some", "why": "A quick choice between three lines.", "metric": "Newsletter open rate" }
+        ]
+      }
+    },
+    {
+      "id": "a-operations",
+      "label": "Operations: four things the team does every week",
+      "team": "operations",
+      "processes": [
+        {
+          "id": "o1",
+          "name": "Check collected records against their source",
+          "how": "Records collected from about 150 public websites are opened one by one and compared with the source page: dates, amounts and who can apply.",
+          "hoursPerWeek": 9,
+          "runsPerWeek": 300,
+          "systems": ["database", "source websites"],
+          "apis": false,
+          "leavesCompany": false
+        },
+        {
+          "id": "o2",
+          "name": "Chase clients for missing documents",
+          "how": "Someone checks which clients still owe documents and writes each of them a reminder.",
+          "hoursPerWeek": 4,
+          "runsPerWeek": 30,
+          "systems": ["client register", "email"],
+          "apis": true,
+          "leavesCompany": true
+        },
+        {
+          "id": "o3",
+          "name": "Numbers for the investor update",
+          "how": "Revenue, new clients and cash are copied from the accounting tool into the update's spreadsheet.",
+          "hoursPerWeek": 2,
+          "runsPerWeek": 1,
+          "systems": ["accounting tool", "spreadsheet"],
+          "apis": true,
+          "leavesCompany": false
+        },
+        {
+          "id": "o4",
+          "name": "Rename uploaded files",
+          "how": "Files clients upload are renamed to the house format by hand.",
+          "hoursPerWeek": 0.5,
+          "runsPerWeek": 20,
+          "systems": ["file storage"],
+          "apis": true,
+          "leavesCompany": false
+        }
+      ],
+      "prepared": {
+        "items": [
+          { "id": "o1", "judgement": "some", "why": "Dates and amounts can be compared in code. Who can apply is free text that has to be read.", "metric": "Records checked each week, and errors found per hundred" },
+          { "id": "o2", "judgement": "some", "why": "The list of who owes what is a query. Only the wording of the reminder needs a model.", "metric": "Days from request to complete documents" },
+          { "id": "o3", "judgement": "none", "why": "The same three figures move between two tools.", "metric": "Updates sent on the planned day" },
+          { "id": "o4", "judgement": "none", "why": "A fixed naming rule.", "metric": "Files in the house format" }
+        ]
+      }
+    }
+  ]
+}

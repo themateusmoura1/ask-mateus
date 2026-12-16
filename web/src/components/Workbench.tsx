@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, Ban, BarChart3, Check, ChevronRight, ClipboardCheck, Hand, Hourglass, Inbox, LifeBuoy, ReceiptText, RotateCw, Search, Send, SkipForward, Smartphone, Waypoints, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Ban, BarChart3, Check, ChevronRight, ClipboardCheck, Hand, Hourglass, Inbox, LifeBuoy, ListChecks, ReceiptText, RotateCw, Search, Send, SkipForward, Smartphone, Waypoints, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Rise, ScoreRing } from "@/components/motion";
@@ -62,7 +62,7 @@ const LOOKS = [
   "bg-cyan-100 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-300",
 ];
 
-const BADGE = { research: Search, outreach: Send, data: BarChart3, desk: Waypoints, support: LifeBuoy, intake: Inbox, review: ClipboardCheck, invoices: ReceiptText, triage: Smartphone } as const;
+const BADGE = { research: Search, outreach: Send, data: BarChart3, desk: Waypoints, support: LifeBuoy, intake: Inbox, review: ClipboardCheck, invoices: ReceiptText, triage: Smartphone, audit: ListChecks } as const;
 
 /** A small robot face. The colour and the face change with the agent's place in the list. */
 function BotAvatar({ index, kind, size = 56 }: { index: number; kind: Look; size?: number }) {
@@ -543,7 +543,7 @@ function AgentView({ agent, index, onBack }: { agent: Agent; index: number; onBa
   const first = result?.kind === "research" ? result.research : result?.kind === "run" ? result.run : null;
   const title = first ? first.case.name : agent.kind === "data" || agent.kind === "flow" ? input : "Working";
   const hint = first ? first.case.summary : agent.kind === "data" ? "A question the site picked. The data is made up." : agent.kind === "flow" ? "Picked by the site. Everything in it is made up." : "On a made-up company the site picked.";
-  const NEXT = { desk: "Next message", support: "Next question", intake: "Next email", review: "Next task", invoices: "Next evening", triage: "Next batch" } as const;
+  const NEXT = { desk: "Next message", support: "Next question", intake: "Next email", review: "Next task", invoices: "Next evening", triage: "Next batch", audit: "Next team" } as const;
   const next = agent.kind === "outreach" ? "Next lead" : agent.kind === "data" ? "Next question" : agent.kind === "flow" ? NEXT[agent.flow] : "";
 
   const ending = (r: DemoRun) => shown >= trace.length && (r.outcome === "blocked" ? <Blocked run={r} /> : r.draft && <Draft run={r} />);

@@ -1,5 +1,6 @@
 import { callJson, type Route } from "./demo-model";
 import type { TraceStep } from "./live";
+import { runAudit, type AuditAssumptions, type AuditProcess } from "./audit-demo";
 import { runInvoices, runTriage, type InboxEmail, type PendingInvoice, type PhoneMessage } from "./office-demo";
 import type { Deps, Env } from "./types";
 
@@ -8,7 +9,7 @@ import type { Deps, Env } from "./types";
  * picks nothing but which made-up input to watch. Everything the agent reads
  * is made up and lives in the demo's own file.
  *
- * Four kinds live in this file, and two more in office-demo.ts ("invoices" and "triage"):
+ * Four kinds live in this file, and two more in office-demo.ts ("invoices" and "triage") and one in audit-demo.ts ("audit"):
  *  - "desk": a company assistant answers from company pages, or hands a task
  *    to a colleague's personal agent.
  *  - "support": a support agent answers from help articles, or hands over to
@@ -35,6 +36,9 @@ export interface FlowScenario {
   /** invoices: what arrived today, and what was listed before but not yet sent. */
   inbox?: InboxEmail[];
   pending?: PendingInvoice[];
+  /** audit: the team being looked at, and what it does every week. */
+  team?: string;
+  processes?: AuditProcess[];
   /** triage: what came in on the work phone. */
   messages?: PhoneMessage[];
   prepared: {
@@ -54,7 +58,7 @@ export interface FlowScenario {
 
 export interface FlowDemo {
   type: "flow";
-  flow: "desk" | "support" | "intake" | "review" | "invoices" | "triage";
+  flow: "desk" | "support" | "intake" | "review" | "invoices" | "triage" | "audit";
   id: string;
   title: string;
   starter: string;
@@ -83,6 +87,8 @@ export interface FlowDemo {
   /** invoices: who a document must be billed to, and the one place it may be sent. */
   businesses?: string[];
   recipient?: { label: string; address: string };
+  /** audit: the numbers the estimates rest on. */
+  assumptions?: AuditAssumptions;
   /** triage: what the read-only number is called. */
   line?: string;
 }
@@ -421,7 +427,7 @@ async function runReview(env: Env, deps: Deps, demo: FlowDemo, scenario: FlowSce
 export async function runFlow(env: Env, deps: Deps, demo: FlowDemo, scenarioId: string, rec: Recorder): Promise<(Out & { scenario: { id: string; label: string } }) | null> {
   const scenario = demo.scenarios.find((s) => s.id === scenarioId) ?? null;
   if (!scenario) return null;
-  const runners = { desk: runDesk, support: runSupport, intake: runIntake, review: runReview, invoices: runInvoices, triage: runTriage };
+  const runners = { desk: runDesk, support: runSupport, intake: runIntake, review: runReview, invoices: runInvoices, triage: runTriage, audit: runAudit };
   const run = runners[demo.flow];
   return { ...(await run(env, deps, demo, scenario, rec)), scenario: { id: scenario.id, label: scenario.label } };
 }

@@ -280,7 +280,7 @@ export const askData = (id: string, question: string) => demoPost<DataAnswer>(id
 
 // ------------------------------------------------------------------ one agent, one job
 
-export type FlowKind = "desk" | "support" | "intake" | "review" | "invoices" | "triage";
+export type FlowKind = "desk" | "support" | "intake" | "review" | "invoices" | "triage" | "audit";
 
 export interface FlowInfo {
   type: "flow";
