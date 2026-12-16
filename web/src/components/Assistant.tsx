@@ -28,7 +28,7 @@ interface Props {
 
 const TAB = "px-4 font-heading font-semibold data-active:bg-primary! data-active:text-primary-foreground!";
 
-type Recognition = { start(): void; stop(): void; lang: string; interimResults: boolean; onresult: ((e: any) => void) | null; onerror: ((e: any) => void) | null; onend: (() => void) | null };
+type Recognition = { start(): void; stop(): void; lang: string; interimResults: boolean; continuous: boolean; onresult: ((e: any) => void) | null; onerror: ((e: any) => void) | null; onend: (() => void) | null };
 
 const requestWords = (name: string): Record<RequestState, string> => ({
   pending: tr("Your request is with {name}. Waiting for a decision.", { name }),
@@ -50,6 +50,11 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
   const orb = useRef<OrbHandle | null>(null);
   const voice = useMemo(() => new Voice(() => orb.current), []);
   const recognition = useRef<Recognition | null>(null);
+  // How the microphone was started: the shape asks and sends, the button by the box dictates into it.
+  const dictating = useRef(false);
+  // What was in the box before dictation started, so new words are added after it.
+  const before = useRef("");
+  const heardAny = useRef(false);
   const asked = useRef<string[]>([]);
   const started = useRef(false);
 
@@ -183,21 +188,43 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
     r.lang = lang === "pt" ? "pt-PT" : "en-US";
     r.interimResults = true;
     r.onresult = (event) => {
-      const result = event.results[event.results.length - 1];
-      const heard = String(result[0].transcript).trim();
-      setQuestion(heard);
-      if (result.isFinal && heard) void sendRef.current(heard);
+      // Everything heard so far in this session, settled words and the ones still changing.
+      let heard = "";
+      for (let i = 0; i < event.results.length; i++) heard += event.results[i][0].transcript;
+      heard = heard.replace(/\s+/g, " ").trim();
+      if (!heard) return;
+      heardAny.current = true;
+      const text = [before.current, heard].filter(Boolean).join(" ").slice(0, config.maxMessageChars);
+      setDraft(text);
+      if (!dictating.current && event.results[event.results.length - 1].isFinal) {
+        setDraft("");
+        void sendRef.current(text);
+      }
     };
     r.onerror = (event) => {
+      heardAny.current = true;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         recognition.current = null;
         setCanListen(false);
         setMood("idle", tr("Microphone is blocked. Type your question below"));
+      } else if (event.error === "no-speech") {
+        setMood("idle", tr("I didn't hear anything. Try again, or type below"));
+      } else if (event.error === "audio-capture") {
+        setMood("idle", tr("No microphone found. Type your question below"));
+      } else if (event.error === "network" || event.error === "language-not-supported") {
+        setMood("idle", tr("Voice input doesn't work in this browser. Type your question below"));
       } else {
         idle();
       }
     };
-    r.onend = () => setMoodState((m) => (m === "listening" ? (orb.current?.setMood("idle"), "idle") : m));
+    r.onend = () =>
+      setMoodState((m) => {
+        if (m !== "listening") return m;
+        orb.current?.setMood("idle");
+        // It stopped without a word and without an error: say so, so the box isn't just empty.
+        setHint(tr(heardAny.current ? "Tap to speak, or type below" : "I didn't hear anything. Try again, or type below"));
+        return "idle";
+      });
     recognition.current = r;
     setCanListen(true);
     return () => {
@@ -208,18 +235,23 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
         /* not running */
       }
     };
-  }, [idle, lang, setMood]);
+  }, [config.maxMessageChars, idle, lang, setMood]);
 
   useEffect(() => () => voice.stop(), [voice]);
 
-  function listen() {
+  function listen(dictate = false) {
     const r = recognition.current;
     if (!r || busy) return document.getElementById("question")?.focus();
     if (mood === "listening") return r.stop();
     voice.stop();
+    dictating.current = dictate;
+    before.current = dictate ? draft.trim() : "";
+    heardAny.current = false;
+    // Dictation keeps going through pauses until the button is tapped again.
+    r.continuous = dictate;
     try {
       r.start();
-      setMood("listening", tr("Listening"));
+      setMood("listening", tr(dictate ? "Listening. Tap the microphone to stop" : "Listening"));
     } catch {
       idle();
     }
@@ -481,7 +513,7 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
           className="mx-auto flex max-w-[672px] gap-1.5 rounded-[14px] border border-input bg-card p-[5px] shadow-[0_1px_2px_rgb(23_32_57/0.04),0_8px_24px_rgb(23_32_57/0.06)] transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20 dark:shadow-none"
         >
           {canListen && (
-            <Button type="button" variant={mood === "listening" ? "default" : "ghost"} className="size-11 text-muted-foreground data-[variant=default]:text-primary-foreground" aria-label={tr("Ask by voice")} onClick={() => { started.current = true; voice.unlock(); listen(); }}>
+            <Button type="button" variant={mood === "listening" ? "default" : "ghost"} className="size-11 text-muted-foreground data-[variant=default]:text-primary-foreground" aria-label={tr(mood === "listening" ? "Stop listening" : "Dictate your question")} aria-pressed={mood === "listening"} onClick={() => { started.current = true; voice.unlock(); listen(true); }}>
               <Mic className="size-5" />
             </Button>
           )}
