@@ -111,6 +111,8 @@ export interface Env {
   OPENAI_TTS_VOICE?: string;
   /** Optional. Steers accent and tone on models that accept it, such as gpt-4o-mini-tts. */
   OPENAI_TTS_INSTRUCTIONS?: string;
+  /** "off" stops the site speaking its answers. Asking by voice still works. */
+  SPOKEN_ANSWERS?: string;
   ELEVENLABS_VOICE_ID?: string;
   /** The ElevenLabs voice for replies in Portuguese. Without it, ELEVENLABS_VOICE_ID speaks both languages. */
   ELEVENLABS_VOICE_ID_PT?: string;

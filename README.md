@@ -47,7 +47,7 @@ Search embeds each `## ` section of each note once (`text-embedding-3-small`, 25
 
 Each session has its own Durable Object (`SessionRoom` in `src/live.ts`), named after the session id in the signed cookie. The browser holds one hibernating WebSocket to it for trace steps and request updates. Each reply also carries its finished trace, so the page works without the socket.
 
-The voice is ElevenLabs when `ELEVENLABS_API_KEY` is set, in the voice named by `ELEVENLABS_VOICE_ID` (or `ELEVENLABS_VOICE_ID_PT` and `ELEVENLABS_MODEL_PT` when the page is in Portuguese), and OpenAI text to speech (`gpt-4o-mini-tts`) otherwise. The browser can only ask `/api/speak/<id>` for a reply the Worker wrote in the last ten minutes, within a daily character cap. Without either key the browser's own voice speaks.
+The voice is ElevenLabs when `ELEVENLABS_API_KEY` is set, in the voice named by `ELEVENLABS_VOICE_ID` (or `ELEVENLABS_VOICE_ID_PT` and `ELEVENLABS_MODEL_PT` when the page is in Portuguese), and OpenAI text to speech (`gpt-4o-mini-tts`) otherwise. The browser can only ask `/api/speak/<id>` for a reply the Worker wrote in the last ten minutes, within a daily character cap. Without either key the browser's own voice speaks. Set `SPOKEN_ANSWERS` to `off` in `wrangler.jsonc` and the site shows its answers without speaking them: the Sound and Captions buttons go, and asking by voice still works.
 
 In my deployment the Worker holds no provider key. Model calls go through Cloudflare AI Gateway, which stores the keys. The Worker shows the gateway one token from Cloudflare Secrets Store, and tags each assistant call with the id of the access code that made it, never its label. The gateway address contains the account id, so it is the Worker secret `AI_GATEWAY_URL`.
 
@@ -126,7 +126,7 @@ Outside Cloudflare:
 | Service | What it does here | Why |
 | --- | --- | --- |
 | Claude API (Anthropic) | Writes the answers, from the notes it is given. | Structured output returns the exact JSON shape the answer check verifies, and the notes block is marked for prompt caching. |
-| OpenAI API | Embeds the notes and each question for search, and speaks the answers. | Search by meaning finds the right note when the question uses different words, and the same key gives a natural voice. |
+| OpenAI API | Embeds the notes and each question for search. It can also speak the answers. | Search by meaning finds the right note when the question uses different words, and the same key gives a natural voice. |
 | ElevenLabs | Speaks the answers in the voice the owner picked. | One fixed voice that sounds the same on every answer, so the assistant has one recognisable voice. |
 | Telegram | Tells the owner a contact request is waiting, with Approve and Decline buttons. | The owner can approve from a phone in one tap. |
 | Resend | Emails the owner when a contact request is waiting. | A fallback for the owner's own alerts. It never emails a visitor. |

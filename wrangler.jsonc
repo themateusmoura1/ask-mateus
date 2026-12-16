@@ -78,6 +78,8 @@
     "OPENAI_TTS_VOICE": "sage",
     // How the voice should sound. OpenAI's voices have no fixed accent; this line sets it.
     "OPENAI_TTS_INSTRUCTIONS": "Speak in British English with a natural southern English accent. Calm, clear and friendly, at a conversational pace.",
+    // "off": the site shows its answers and does not speak them. Asking by voice still works.
+    "SPOKEN_ANSWERS": "off",
     // With an ElevenLabs key set, this voice speaks the answers instead of OpenAI's.
     "ELEVENLABS_VOICE_ID": "MzqUf1HbJ8UmQ0wUsx2p",
     // The voice for replies in Portuguese. Without it, the voice above speaks both languages.

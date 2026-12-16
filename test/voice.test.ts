@@ -54,6 +54,18 @@ describe("the ElevenLabs voice", () => {
     expect(bodies[1]).toEqual({ text: second.reply.text, model_id: "eleven_multilingual_v2" });
   });
 
+  it("does not speak at all when spoken answers are off", async () => {
+    const w = world({ env: { ...ELEVEN, OPENAI_API_KEY: "test-openai-key", SPOKEN_ANSWERS: "off" } });
+    const { reply } = await w.ask("How does the returns agent work?");
+    expect(reply.speak).toBeUndefined();
+    expect((await w.send("/api/speak/opening")).status).toBe(404);
+    const config = (await (await w.send("/api/config")).json()) as any;
+    expect(config.voice).toBe(false);
+    expect(config.speaks).toBe(false);
+    expect(config.stack.map((s: any) => s.id)).not.toContain("elevenlabs");
+    expect(w.calls.some((c) => c.url.includes("api.elevenlabs.io") || c.url.endsWith("/audio/speech"))).toBe(false);
+  });
+
   it("needs a voice id as well as the key", async () => {
     const w = world({ env: { ELEVENLABS_API_KEY: "test-eleven-key" } });
     expect((await w.ask("How does the returns agent work?")).reply.speak).toBeUndefined();

@@ -754,6 +754,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
     return json({
       mode: cfg.live ? "live" : "stub",
       voice: cfg.voice,
+      speaks: cfg.speaks,
       voiceName: voiceName(env),
       title: site.title,
       firstName: site.firstName,

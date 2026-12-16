@@ -121,7 +121,7 @@ export const STACK: StackItem[] = [
     id: "openai",
     name: "OpenAI API",
     where: "outside",
-    what: "Embeds the notes and each question for search, and speaks the answers.",
+    what: "Embeds the notes and each question for search. It can also speak the answers.",
     why: "Search by meaning finds the right note when the question uses different words, and the same key gives a natural voice.",
     proof: { file: "src/providers.ts", pattern: "api.openai.com/v1" },
     host: "api.openai.com",

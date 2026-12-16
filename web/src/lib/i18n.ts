@@ -98,6 +98,7 @@ const PT: Record<string, string> = {
   "Captions off": "Legendas desligadas",
   "The assistant. Tap to speak or to stop the voice.": "O assistente. Toque para falar ou para parar a voz.",
   "The assistant. Tap to start.": "O assistente. Toque para começar.",
+  "The assistant. Tap to ask by voice.": "O assistente. Toque para perguntar por voz.",
   "You asked: {question}": "Perguntou: {question}",
   "Source:": "Fonte:",
   "Open the live demo": "Abrir a demo ao vivo",

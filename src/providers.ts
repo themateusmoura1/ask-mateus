@@ -26,8 +26,11 @@ export function viaGateway(env: Env, provider: "anthropic" | "openai"): boolean 
 }
 
 export const hasClaude = (env: Env) => Boolean(env.ANTHROPIC_API_KEY) || viaGateway(env, "anthropic");
-/** ElevenLabs needs both its key and a voice to speak with. */
-export const hasElevenLabs = (env: Env) => Boolean(env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID);
+/** Whether the site speaks its answers. On unless SPOKEN_ANSWERS is "off". */
+export const speaksAnswers = (env: Env) => (env.SPOKEN_ANSWERS ?? "").trim().toLowerCase() !== "off";
+
+/** ElevenLabs needs both its key and a voice to speak with, and spoken answers switched on. */
+export const hasElevenLabs = (env: Env) => Boolean(speaksAnswers(env) && env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID);
 export const hasOpenAI = (env: Env) => Boolean(env.OPENAI_API_KEY) || viaGateway(env, "openai");
 
 /** The gateway address and token, or null when there is no gateway. The token may live in Secrets Store. */

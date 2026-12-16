@@ -56,15 +56,17 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
   const before = useRef("");
   const heardAny = useRef(false);
   const asked = useRef<string[]>([]);
-  const started = useRef(false);
+  // With spoken answers off there is no sound to unlock, so the page starts ready and stays silent.
+  const speaks = config.speaks !== false;
+  const started = useRef(!speaks);
 
   const [mood, setMoodState] = useState<Mood>("idle");
-  const [hint, setHint] = useState(tr("Tap to start"));
+  const [hint, setHint] = useState(tr(speaks ? "Tap to start" : "Ask me anything"));
   const [reply, setReply] = useState<Reply>({ kind: "smalltalk", text: config.opening, sources: [], openContact: false, speak: config.voice ? "opening" : undefined });
   const [question, setQuestion] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(!speaks);
   const [captions, setCaptions] = useState(true);
   const [showStarters, setShowStarters] = useState(true);
   const [contactOpen, setContactOpen] = useState(false);
@@ -354,7 +356,7 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
           </Tabs>
         )}
         <div className={cn("flex justify-end gap-1.5 sm:gap-2", !hasDemos && "md:col-start-3")}>
-          {tab === "ask" && (
+          {tab === "ask" && speaks && (
             <>
               <Button variant="outline" className={quiet} aria-pressed={!muted} aria-label={tr(muted ? "Sound off" : "Sound on")} onClick={toggleMuted}>
                 {muted ? <VolumeX className="sm:hidden" /> : <Volume2 className="sm:hidden" />}
@@ -382,7 +384,7 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
         <button
           type="button"
           onClick={tapOrb}
-          aria-label={tr(started.current ? "The assistant. Tap to speak or to stop the voice." : "The assistant. Tap to start.")}
+          aria-label={tr(!speaks ? "The assistant. Tap to ask by voice." : started.current ? "The assistant. Tap to speak or to stop the voice." : "The assistant. Tap to start.")}
           className="aspect-square w-[min(52vw,26dvh,320px)] rounded-full sm:w-[min(64vw,38dvh,320px)] outline-offset-[-18px] [-webkit-tap-highlight-color:transparent]"
         >
           <Orb ref={orb} dark={dark} />

@@ -19,6 +19,8 @@ export interface SessionInfo {
 export interface Config {
   mode: "live" | "stub";
   voice: boolean;
+  /** False when the site never speaks its answers, not even with the browser's own voice. */
+  speaks?: boolean;
   /** Which service and model speak, such as "ElevenLabs, eleven_multilingual_v2". */
   voiceName?: string;
   title: string;
