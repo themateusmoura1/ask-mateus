@@ -70,11 +70,21 @@ async function findCode(env: Env, id: string): Promise<{ key: string; record: Co
   return key && raw ? { key, record: JSON.parse(raw) as CodeRecord } : null;
 }
 
+/**
+ * A revoked code is marked in a key of its own. Every login rewrites the code's
+ * record to count the use, and KV can hand a login a copy up to a minute old,
+ * so a login racing a revoke could write "not revoked" back. Nothing but a
+ * revoke writes this key, so it cannot be undone that way.
+ */
+const revokedKey = (hash: string) => `revoked:${hash}`;
+const isRevoked = async (env: Env, hash: string) => (await env.STORE.get(revokedKey(hash))) !== null;
+
 export async function revokeCode(env: Env, id: string): Promise<CodeRecord | null> {
   const found = await findCode(env, id);
   if (!found) return null;
   const { key, record } = found;
   record.revoked = true;
+  await env.STORE.put(revokedKey(key.slice("code:".length)), "1");
   // A revoked code's link goes with it.
   if (record.linkKey) await env.STORE.delete(record.linkKey);
   delete record.linkKey;
@@ -133,7 +143,7 @@ export async function redeemLink(env: Env, deps: Deps, slug: string): Promise<{ 
   if (!key || !raw) return null;
   const record = JSON.parse(raw) as CodeRecord;
   // The record must still point back at this link: a replaced link stops working.
-  if (record.linkKey !== linkKey || !usable(record, deps)) return null;
+  if (record.linkKey !== linkKey || !usable(record, deps) || (await isRevoked(env, key.slice("code:".length)))) return null;
   record.uses++;
   record.lastUsedAt = deps.now().toISOString();
   await env.STORE.put(key, JSON.stringify(record));
@@ -147,7 +157,7 @@ export async function redeem(env: Env, deps: Deps, code: string): Promise<{ hash
   const raw = await env.STORE.get(codeKey(hash));
   if (!raw) return null;
   const record = JSON.parse(raw) as CodeRecord;
-  if (!usable(record, deps)) return null;
+  if (!usable(record, deps) || (await isRevoked(env, hash))) return null;
   record.uses++;
   record.lastUsedAt = deps.now().toISOString();
   await env.STORE.put(codeKey(hash), JSON.stringify(record));
@@ -191,7 +201,7 @@ export const clearCookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; Sam
 /**
  * Returns the session if the cookie is genuine, not expired, and its code is
  * still valid. The code is looked up on every request, so revoking a code
- * ends the sessions opened with it at once.
+ * ends the sessions opened with it, within about a minute (KV's own delay).
  */
 export async function readSession(request: Request, env: Env, deps: Deps): Promise<Session | null> {
   const key = secret(request, env);
@@ -207,5 +217,5 @@ export async function readSession(request: Request, env: Env, deps: Deps): Promi
   const raw = await env.STORE.get(codeKey(hash));
   if (!raw) return null;
   const record = JSON.parse(raw) as CodeRecord;
-  return usable(record, deps) ? { sid, code: record } : null;
+  return usable(record, deps) && !(await isRevoked(env, hash)) ? { sid, code: record } : null;
 }

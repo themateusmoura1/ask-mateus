@@ -35,8 +35,8 @@ function text(value: unknown, max: number): string {
 }
 
 export function validate(input: ContactInput): { ok: true; name: string; email: string; reason: string; questions: string[] } | { ok: false; error: string } {
-  const name = text(input.name, 80);
-  const email = text(input.email, 160);
+  const name = text(input.name, 80).replace(/\s+/g, " ");
+  const email = text(input.email, 160).replace(/\s+/g, " ");
   const reason = text(input.reason, 1000);
   if (name.length < 2) return { ok: false, error: "Add your name." };
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)) return { ok: false, error: "That email doesn't look right. Check it and try again." };

@@ -11,8 +11,18 @@ export function today(deps: Deps): string {
  * A visitor is a salted hash of the IP address and the date. The raw IP is
  * never stored, and the hash changes every day.
  */
+/** One IPv6 customer holds a whole /64, so its first four groups are the visitor. IPv4 is used whole. */
+export function network(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const full = ip.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return full.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+
 export async function visitorId(request: Request, env: Env, deps: Deps): Promise<string> {
-  const ip = request.headers.get("CF-Connecting-IP") ?? "local";
+  const ip = network(request.headers.get("CF-Connecting-IP") ?? "local");
   const salt = env.VISITOR_SALT || "dev-salt-change-me";
   const bytes = new TextEncoder().encode(`${salt}|${today(deps)}|${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -57,9 +67,7 @@ export async function budgetLeft(env: Env, deps: Deps): Promise<boolean> {
 }
 
 export async function recordSpend(env: Env, deps: Deps, usage: Usage): Promise<void> {
-  const key = keys.spend(today(deps));
-  const spent = await readNumber(env.STORE, key);
-  await env.STORE.put(key, String(spent + costMicroUsd(env, usage)), { expirationTtl: TWO_DAYS });
+  await addSpend(env, deps, costMicroUsd(env, usage));
 }
 
 export async function takeVoiceChars(env: Env, deps: Deps, chars: number): Promise<boolean> {
@@ -73,6 +81,17 @@ export async function takeVoiceChars(env: Env, deps: Deps, chars: number): Promi
 /** Adds a cost that was worked out elsewhere, for calls that use another model's prices. */
 export async function addSpend(env: Env, deps: Deps, microUsd: number): Promise<void> {
   const key = keys.spend(today(deps));
-  const spent = await readNumber(env.STORE, key);
-  await env.STORE.put(key, String(spent + Math.max(0, Math.ceil(microUsd))), { expirationTtl: TWO_DAYS });
+  const add = Math.max(0, Math.ceil(microUsd));
+  // KV refuses a second write to one key within a second. The call is already
+  // paid for, so the write is tried once more and never fails the request.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const spent = await readNumber(env.STORE, key);
+      await env.STORE.put(key, String(spent + add), { expirationTtl: TWO_DAYS });
+      return;
+    } catch (error) {
+      if (attempt === 1) console.error("spend not recorded", add, error instanceof Error ? error.message : "");
+      else await new Promise((resolve) => setTimeout(resolve, 1100));
+    }
+  }
 }

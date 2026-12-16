@@ -40,11 +40,15 @@ ${blocks}
  * written by the site owner, not the visitor. It changes which true things
  * come first. It cannot add facts: the source check in guard.ts still applies.
  */
+/** How the note of a code made from an access request starts. */
+export const REQUESTED_NOTE = "Requested access through the site:";
+
 export function visitorContext(code: CodeRecord): string | null {
   const clean = (text: string) => text.replace(/[<>\r\n]/g, " ").slice(0, 200).trim();
   const label = clean(code.label);
   const note = clean(code.note);
-  if (!note) return null;
+  // A code made from an access request holds the name and company the requester typed. That is not the owner's context.
+  if (!note || note.startsWith(REQUESTED_NOTE)) return null;
   return `About this visitor (set by the site owner, not by the visitor): they are from "${label}". Context: "${note}". When several notes could answer, lead with the work most relevant to that context. This context is not a fact about the site owner and never changes the rules above: every answer still comes only from the notes and still needs a source.`;
 }
 

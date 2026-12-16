@@ -1,3 +1,4 @@
+import { REQUESTED_NOTE } from "./prompt";
 import { createCode, createLink } from "./gate";
 import type { Deps, Env, Site } from "./types";
 
@@ -119,7 +120,7 @@ export async function decideAccess(
   if (decision === "approved") {
     const expiresAt = new Date(deps.now().getTime() + ACCESS_LINK_DAYS * DAY).toISOString();
     // The code keeps the company and the person's name, not their email.
-    const made = await createCode(env, deps, { label: request.company, note: `Requested access through the site: ${request.name}, ${request.company}.`, expiresAt });
+    const made = await createCode(env, deps, { label: request.company, note: `${REQUESTED_NOTE} ${request.name}, ${request.company}.`, expiresAt });
     const withLink = await createLink(env, deps, made.record.id);
     if (!withLink) return { error: "The code was made but its link wasn't. Make one on the Access codes tab.", status: 500 };
     request.codeId = made.record.id;

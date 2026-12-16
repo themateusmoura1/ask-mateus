@@ -39,6 +39,9 @@ export async function emit(env: Env, sid: string, event: LiveEvent): Promise<voi
 export function connect(env: Env, sid: string, request: Request): Promise<Response> | Response {
   if (!env.LIVE) return new Response("Live updates are not configured", { status: 501 });
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
+  // A page on another host, even a sibling under the same domain, may not open a visitor's socket.
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
   return env.LIVE.get(env.LIVE.idFromName(sid)).fetch(request);
 }
 

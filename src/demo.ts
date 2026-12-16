@@ -466,5 +466,7 @@ export async function sendDraft(
     approval.used = true;
     await env.STORE.put(key, JSON.stringify(approval), { expirationTtl: 3600 });
   }
+  // The recipient is the one the run found. A visitor's request cannot change it.
+  if (run.draft && draft.to.trim().toLowerCase() !== run.draft.to.trim().toLowerCase()) return { ok: false, reason: t("The recipient is not the one this run verified.", "O destinatário não é o que esta execução verificou.") };
   return { ok: true, reason: t("Cleared to send. This is a demo, so nothing was sent.", "Pronto para enviar. Isto é uma demo, por isso nada foi enviado."), rules: demo.sendRules };
 }

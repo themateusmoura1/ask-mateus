@@ -34,7 +34,7 @@ One Cloudflare Worker (`src/index.ts`) serves the API and the front end in `web/
 
 A question (`POST /api/chat`) goes through these steps, each shown in the trace:
 
-1. The signed cookie is checked and the code looked up again, so a revoked or expired code stops working at once.
+1. The signed cookie is checked and the code looked up again, so a revoked or expired code stops working within about a minute, which is how long KV can take to show a change everywhere.
 2. The message length and the visitor's daily count are checked.
 3. `detectAttack` in `src/model.ts` refuses obvious injection or dump attempts, and questions about someone's card, bank or identity details, without calling the model.
 4. A question about the assistant's own usage adds a note built from the last 7 days of logs (`src/stats.ts`).
@@ -251,7 +251,7 @@ Treat every note as public: a visitor with a code can get the assistant to repea
 
 ## Limitations
 
-- KV has no atomic increment, so requests in the same instant can slip a few past a cap, and the spend cap can overshoot by a handful of calls. I set a hard monthly limit in the Anthropic Console as the real backstop.
+- KV has no atomic increment, so requests in the same instant can slip past a cap, and the spend cap is checked before a call and written after it. Someone who sends many requests at once on purpose can overshoot it. Each call is capped in output tokens, and I set a hard monthly limit in the Anthropic Console as the real backstop. A Durable Object counter would close this.
 - The check for dumped notes is a pattern match. A model that paraphrases its instructions without the marker would get past it, which would reveal the rules in this README and nothing else.
 - The code checks that an answer cites a real note, not that each sentence matches it. A model can still word a true answer badly.
 - KV on the free plan allows about 1,000 writes a day, and one message costs around five. That is fine for a private demo; for real traffic I would move the logs to D1, and with many more notes I would move the vectors to Vectorize.
