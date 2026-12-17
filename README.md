@@ -238,7 +238,7 @@ Every secret is listed in `.dev.vars.example` with what it turns on: Claude or t
 The real notes live in `knowledge/`, which is git-ignored. They are uploaded to private KV that only the Worker reads, so changing a note on the live site needs a push and no deploy.
 
 1. Copy `knowledge.example/` to `knowledge/`.
-2. Edit `_site.json`: the site title, your name, the greeting, the starter questions and your links.
+2. Edit `_site.json`: the site title, your name, the greeting, the starter questions and your links. An optional `repos` list (`name`, `text`, `url` on GitHub) shows a "Repos I use" section with one card per repository.
 3. Write one Markdown file per topic. The header needs `title`, `source` and `url`; `source_pt` is the source line for Portuguese visitors and is optional; `keywords` only help the stub matcher. Lines starting with `TODO` are left out.
 4. Optional: add demos in `knowledge/demos/`, copying the shapes in `knowledge.example/demos/`.
 5. Run `npm run knowledge:push`, or `npm run knowledge:push -- --remote` for the deployed Worker.

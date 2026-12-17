@@ -67,6 +67,14 @@ function publicRepo(url: unknown): string | undefined {
   return typeof url === "string" && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url) ? url.replace(/\/$/, "") : undefined;
 }
 
+/** The repositories the owner uses. Only complete entries with a GitHub address reach the page. */
+function publicRepos(repos: unknown): { name: string; text: string; url: string }[] {
+  if (!Array.isArray(repos)) return [];
+  return repos
+    .filter((r) => r && typeof r.name === "string" && typeof r.text === "string" && typeof r.url === "string" && /^https:\/\/github\.com\/[\w.\-/]+$/.test(r.url))
+    .map((r) => ({ name: r.name, text: r.text, url: r.url }));
+}
+
 // ------------------------------------------------------------------ the gate
 
 async function enter(request: Request, env: Env, deps: Deps): Promise<Response> {
@@ -807,6 +815,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
       demos: [...(bundle.demos ?? [])].sort((a, b) => orderOf(a) - orderOf(b)).map((d) => ({ id: d.id, title: d.title, type: d.type ?? "pipeline", starter: d.starter })),
       links: site.links,
       repo: publicRepo(site.repo),
+      repos: publicRepos(site.repos),
       maxMessageChars: cfg.maxMessageChars,
       retentionDays: cfg.retentionDays,
       stack: activeStack(env, lang),

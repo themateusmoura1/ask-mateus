@@ -26,6 +26,8 @@ export interface Site {
   links: { label: string; url: string }[];
   /** The public source code, shown on the front page and the assistant screen. */
   repo?: string;
+  /** Other people's repositories the owner uses, shown as cards on the assistant screen. */
+  repos?: { name: string; text: string; url: string }[];
   /** The greeting and the starter questions in Portuguese, for visitors who switch the page to it. */
   pt?: { opening?: string; openingFor?: string; starters?: string[] };
 }

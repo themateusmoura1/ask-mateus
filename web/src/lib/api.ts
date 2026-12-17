@@ -29,6 +29,8 @@ export interface Config {
   starters: string[];
   links: { label: string; url: string }[];
   repo?: string;
+  /** Other people's repositories the owner uses. */
+  repos?: { name: string; text: string; url: string }[];
   maxMessageChars: number;
   retentionDays: number;
   /** The id of this visitor's access code, sent only when analytics is on. */

@@ -466,6 +466,25 @@ export function Assistant({ config, lang, onLang, dark, onToggleTheme, onSignedO
 
       </main>
 
+      {config.repos && config.repos.length > 0 && (
+        <section id="repos" aria-labelledby="repos-title" className={cn("mx-auto max-w-[720px] border-t px-4 pt-14 pb-14 sm:px-6", typing && "max-sm:hidden")}>
+          <h2 id="repos-title" className="mb-7 text-[clamp(28px,4vw,40px)] leading-[1.05]">
+            Repos I use
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {config.repos.map((repo) => (
+              <li key={repo.url} className="flex flex-col rounded-xl border bg-card p-4">
+                <h3 className="font-heading text-[15.5px] leading-snug font-semibold">{repo.name}</h3>
+                <p className="mt-1.5 flex-1 text-[14px] leading-relaxed text-muted-foreground">{repo.text}</p>
+                <a href={repo.url} target="_blank" rel="noopener" className="mt-3 text-[13px] break-all text-link underline decoration-1 underline-offset-4 hover:text-foreground">
+                  {repo.url.replace(/^https:\/\//, "")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section id="how" aria-labelledby="how-title" className={cn("mx-auto max-w-[720px] border-t px-4 pt-14 pb-[184px] sm:px-6", typing && "max-sm:hidden")}>
         <h2 id="how-title" className="mb-7 text-[clamp(28px,4vw,40px)] leading-[1.05]">
           {tr("How this assistant works")}

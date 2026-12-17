@@ -33,7 +33,7 @@ function parse(raw: string | null): Draft | null {
 /** Removes links to any host that is not already a source or a listed link. */
 function stripForeignLinks(text: string, bundle: Bundle): string {
   const allowed = new Set<string>();
-  for (const url of [...bundle.notes.map((n) => n.url), ...bundle.site.links.map((l) => l.url)]) {
+  for (const url of [...bundle.notes.map((n) => n.url), ...bundle.site.links.map((l) => l.url), ...(bundle.site.repos ?? []).map((r) => r.url)]) {
     try {
       allowed.add(new URL(url).hostname.replace(/^www\./, ""));
     } catch {
